@@ -512,7 +512,91 @@ html.chat-open body {
 #app-page.chat-mode.keyboard-open {
   padding-bottom: 10px;
 }
+    /* 角色编辑页 */
+.roles-panel:not([hidden]),
+#role-fields,
+#role-relations {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.roles-panel label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.roles-panel input,
+.roles-panel textarea,
+.roles-panel select,
+#chat-role-picker {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #ddd5e5;
+  border-radius: 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.roles-panel textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.roles-panel button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #eae5ef;
+}
+
+.roles-panel button:disabled {
+  opacity: 0.5;
+}
+
+.roles-panel details {
+  margin: 16px 0;
+}
+
+.roles-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.role-note,
+#role-status,
+.roles-panel details p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.role-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.role-link {
+  padding: 14px;
+  border: 1px solid #ddd5e5;
+  border-radius: 12px;
+}
+
+.role-link label {
+  display: block;
+  margin: 10px 0 6px;
+}
+
+/* 聊天内选择练习联系人或某个角色 */
+#chat-role-picker {
+  margin-top: 8px;
+  padding: 8px;
+}
   </style>
+  
 </head>
 
 <body>
@@ -570,6 +654,50 @@ html.chat-open body {
     </header>
 
     <p class="description" id="app-description"></p>
+
+    <!-- 角色管理：默认隐藏 -->
+<section id="roles-panel" class="roles-panel" hidden>
+
+  <label for="role-picker">编辑已有角色</label>
+  <select id="role-picker"></select>
+
+  <button id="role-new" type="button">＋ 新建角色</button>
+
+  <form id="role-form">
+
+    <!-- JavaScript 按字段清单生成带说明的输入框 -->
+    <div id="role-fields"></div>
+
+    <details>
+      <summary>与其他角色的关系（选填）</summary>
+
+      <p>
+        先保存角色，再填写共同经历和双方态度；
+        留空则不建立关系。
+      </p>
+
+      <div id="role-relations"></div>
+    </details>
+
+    <p class="role-note">
+      世界书绑定：稍后开放。
+      角色与聊天记录保存在当前设备。
+      修改后请先保存，再切换角色或开始聊天。
+    </p>
+
+    <div class="role-actions">
+      <button type="submit">保存角色</button>
+      <button id="role-start" type="button">与此角色聊天</button>
+    </div>
+
+  </form>
+
+  <p id="role-status"
+     role="status"
+     aria-live="polite"></p>
+
+</section>
+    
 <!-- 聊天区域：进入聊天应用时显示 -->
 <div id="chat-panel" hidden>
 
@@ -778,7 +906,7 @@ const chatInput = document.getElementById("chat-input");
 const chatStatus = document.getElementById("chat-status");
 
 // 本地存储中的名称：以后更新网页也不要随意改它
-const CHAT_STORAGE_KEY = "dou.practice-chat.v1";
+let CHAT_STORAGE_KEY = "dou.practice-chat.v1";
 
 // 内存中的消息列表
 let messages = [];
@@ -925,7 +1053,15 @@ async function requestAIReply() {
       role: messageRole(message),
       content: message.text
     }));
+// 人设始终放在最前面，不参与最近 20 条消息的截取
+const rolePrompt = window.DouCharacters?.getPrompt();
 
+if (rolePrompt) {
+  context.unshift({
+    role: "system",
+    content: rolePrompt
+  });
+}
     const response = await fetch(
       config.baseURL + "/chat/completions",
       {
@@ -1682,6 +1818,432 @@ if (button.dataset.app === "chat") {
 
   scheduleLayout();
 })(); 
+    // ===== 第一版角色管理 =====
+(() => {
+  const KEY = "dou.characters.v1";
+  const byId = id => document.getElementById(id);
+
+  const panel = byId("roles-panel");
+  const picker = byId("role-picker");
+  const form = byId("role-form");
+  const status = byId("role-status");
+  const relationBox = byId("role-relations");
+  const start = byId("role-start");
+  const contact = document.querySelector(".chat-contact");
+
+  // 每行依次是：存储字段、显示名称、填写提示
+  const fields = [
+    ["name", "名字（必填）", "角色的名字"],
+    ["avatar", "头像符号", "例如：🌙，暂时使用文字或 emoji"],
+    ["summary", "一句话人设", "例如：慢热但细心的建筑师，是我的老朋友"],
+    ["age", "年龄", "例如：28岁；不填也可以"],
+    ["gender", "性别", "自由填写"],
+    ["height", "身高", "例如：182cm"],
+    ["job", "职业或身份", "例如：建筑师"],
+    ["personality", "性格", "特点、优点、缺点、情绪表达习惯"],
+    ["speech", "说话方式与对话示例", "语气、回复长短，以及你喜欢的对话例子"],
+    ["background", "背景经历", "成长经历、重要事件与影响"],
+    ["userRelation", "与我的关系", "我是谁？我们是什么关系？共同经历过什么？"],
+    ["userName", "角色怎么称呼我", "例如：小陆"],
+    ["currentState", "当前生活状态", "故事现在从哪里开始"],
+    ["extra", "补充设定", "其他希望角色知道的信息"]
+  ];
+
+  // 简短信息用 input，其余用多行 textarea
+  const shortFields = new Set([
+    "name", "avatar", "age", "gender", "height", "job", "userName"
+  ]);
+
+  fields.forEach(([key, title, hint]) => {
+    const label = document.createElement("label");
+    label.htmlFor = "role-" + key;
+    label.textContent = title;
+
+    const input = document.createElement(
+      shortFields.has(key) ? "input" : "textarea"
+    );
+
+    input.id = label.htmlFor;
+    input.placeholder = hint;
+    input.maxLength = shortFields.has(key) ? 120 : 10000;
+    input.required = key === "name";
+
+    byId("role-fields").append(label, input);
+  });
+
+  // roles 是角色档案，links 是人物关系
+  let state = { roles: [], links: [] };
+  let editable = true;
+  let editingId = "";
+  let activeId = ""; // 空编号表示练习联系人
+
+  // 暂存切换对话前尚未发送的输入，刷新后不会保留
+  const drafts = new Map();
+  let relationRows = [];
+
+  // ===== 读取本地角色档案 =====
+  try {
+    const saved = localStorage.getItem(KEY);
+
+    if (saved !== null) {
+      const data = JSON.parse(saved);
+
+      if (
+        !data ||
+        !Array.isArray(data.roles) ||
+        !Array.isArray(data.links) ||
+        !data.roles.every(r =>
+          r &&
+          typeof r.id === "string" &&
+          r.id &&
+          fields.every(([k]) => typeof r[k] === "string")
+        ) ||
+        new Set(data.roles.map(r => r.id)).size !== data.roles.length ||
+        !data.links.every(l =>
+          l &&
+          typeof l.a === "string" &&
+          typeof l.b === "string" &&
+          l.a !== l.b &&
+          ["story", "aView", "bView"].every(k => typeof l[k] === "string") &&
+          data.roles.some(r => r.id === l.a) &&
+          data.roles.some(r => r.id === l.b)
+        )
+      ) {
+        throw new Error("角色档案格式不正确");
+      }
+
+      state = data;
+    }
+  } catch (error) {
+    editable = false;
+    status.textContent = "角色档案读取失败，已暂停修改以保护原数据。";
+    form.querySelector('button[type="submit"]').disabled = true;
+  }
+
+  // 在聊天顶部加入角色选择器
+  const contactName = document.createElement("span");
+  const chatPicker = document.createElement("select");
+
+  chatPicker.id = "chat-role-picker";
+  chatPicker.setAttribute("aria-label", "选择聊天角色");
+  contact.replaceChildren(contactName, chatPicker);
+
+  function renderChoices() {
+    picker.replaceChildren(new Option("新建角色", ""));
+    chatPicker.replaceChildren(new Option("练习联系人", ""));
+
+    state.roles.forEach(r => {
+      const title = (r.avatar ? r.avatar + " " : "") + r.name;
+
+      picker.add(new Option(title, r.id));
+      chatPicker.add(new Option(title, r.id));
+    });
+
+    picker.value = editingId;
+    chatPicker.value = activeId;
+
+    contactName.textContent =
+      state.roles.find(r => r.id === activeId)?.name || "练习联系人";
+
+    start.disabled = !editingId || !editable;
+  }
+
+  // 为关系编辑区创建一个带标题的输入框
+  function relationInput(parent, title, value) {
+    const label = document.createElement("label");
+    label.textContent = title;
+
+    const input = document.createElement("textarea");
+    input.value = value;
+    input.maxLength = 10000;
+
+    label.append(input);
+    parent.append(label);
+
+    return input;
+  }
+
+  // ===== 显示当前角色与其他人的关系 =====
+  function renderRelations() {
+    relationBox.replaceChildren();
+    relationRows = [];
+
+    if (!editingId) return;
+
+    const me = state.roles.find(r => r.id === editingId);
+
+    state.roles
+      .filter(r => r.id !== editingId)
+      .forEach(other => {
+        const link = state.links.find(l =>
+          (l.a === editingId && l.b === other.id) ||
+          (l.b === editingId && l.a === other.id)
+        );
+
+        const mineFirst = link?.a === editingId;
+
+        const box = document.createElement("div");
+        box.className = "role-link";
+
+        const title = document.createElement("strong");
+        title.textContent = me.name + " ↔ " + other.name;
+        box.append(title);
+
+        const story = relationInput(
+          box,
+          "关系与共同经历",
+          link?.story || ""
+        );
+
+        const mine = relationInput(
+          box,
+          me.name + "对对方的态度",
+          link ? (mineFirst ? link.aView : link.bView) : ""
+        );
+
+        const theirs = relationInput(
+          box,
+          other.name + "对本角色的态度",
+          link ? (mineFirst ? link.bView : link.aView) : ""
+        );
+
+        relationBox.append(box);
+
+        relationRows.push({
+          targetId: other.id,
+          story,
+          mine,
+          theirs
+        });
+      });
+
+    if (!relationRows.length) {
+      relationBox.textContent =
+        "创建第二个角色后，可在这里填写人物关系。";
+    }
+  }
+
+  // 把已有角色填入编辑表单；没有编号则新建
+  function loadEditor(id) {
+    const role = state.roles.find(r => r.id === id);
+    editingId = role?.id || "";
+
+    fields.forEach(([key]) => {
+      byId("role-" + key).value = role?.[key] || "";
+    });
+
+    renderChoices();
+    renderRelations();
+  }
+
+  picker.addEventListener("change", () => loadEditor(picker.value));
+
+  byId("role-new").addEventListener("click", () => loadEditor(""));
+
+  // ===== 保存角色和关系 =====
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+
+    if (!editable) return;
+
+    if (replyBusy) {
+      status.textContent = "请等当前回复完成后，再修改角色。";
+      return;
+    }
+
+    // 编辑时沿用编号，新建时生成唯一编号
+    const role = {
+      id: editingId || crypto.randomUUID()
+    };
+
+    fields.forEach(([key]) => {
+      role[key] = byId("role-" + key).value.trim();
+    });
+
+    if (!role.name) {
+      status.textContent = "请填写角色名字。";
+      return;
+    }
+
+    // 先保留不涉及此角色的关系，再写入当前编辑结果
+    const links = state.links.filter(l =>
+      l.a !== role.id && l.b !== role.id
+    );
+
+    relationRows.forEach(row => {
+      const story = row.story.value.trim();
+      const aView = row.mine.value.trim();
+      const bView = row.theirs.value.trim();
+
+      if (story || aView || bView) {
+        links.push({
+          a: role.id,
+          b: row.targetId,
+          story,
+          aView,
+          bView
+        });
+      }
+    });
+
+    const next = {
+      roles: [
+        ...state.roles.filter(r => r.id !== role.id),
+        role
+      ],
+      links
+    };
+
+    try {
+      // 先保存成功，再更新内存与界面
+      localStorage.setItem(KEY, JSON.stringify(next));
+      state = next;
+
+      loadEditor(role.id);
+
+      status.textContent =
+        "已保存在本机。可以继续填写关系，或点击与此角色聊天。";
+
+    } catch (error) {
+      status.textContent =
+        "保存失败，填写内容仍保留在表单中。";
+    }
+  });
+
+  // ===== 切换聊天记录 =====
+  function selectConversation(id) {
+    if (replyBusy || !chatStorageReady) {
+      status.textContent =
+        "请先等待回复完成；如有未保存回复，请先复制备份。";
+
+      chatStatus.textContent = status.textContent;
+      chatPicker.value = activeId;
+      return false;
+    }
+
+    if (id && !state.roles.some(r => r.id === id)) {
+      return false;
+    }
+
+    // 每个角色拥有自己的存储位置
+    const key = id
+      ? "dou.character-chat.v1." + id
+      : "dou.practice-chat.v1";
+
+    try {
+      const raw = localStorage.getItem(key);
+      const history = raw === null ? [] : JSON.parse(raw);
+
+      if (
+        !Array.isArray(history) ||
+        !history.every(m =>
+          m &&
+          typeof m.text === "string" &&
+          typeof m.createdAt === "string" &&
+          (
+            m.role === undefined ||
+            ["user", "assistant"].includes(m.role)
+          )
+        )
+      ) {
+        throw new Error("聊天记录格式不正确");
+      }
+
+      // 确认目标记录能正常读取之后，再切换
+      drafts.set(activeId, chatInput.value);
+
+      activeId = id;
+      CHAT_STORAGE_KEY = key;
+      messages = history;
+
+      chatInput.value = drafts.get(id) || "";
+      chatStatus.textContent = "";
+      retryButton.hidden = !canRetryReply();
+
+      renderChoices();
+      renderMessages();
+
+      return true;
+
+    } catch (error) {
+      chatPicker.value = activeId;
+
+      status.textContent =
+        "目标聊天记录读取失败，当前对话未切换，原数据未修改。";
+
+      chatStatus.textContent = status.textContent;
+      return false;
+    }
+  }
+
+  chatPicker.addEventListener("change", () => {
+    selectConversation(chatPicker.value);
+  });
+
+  start.addEventListener("click", () => {
+    if (selectConversation(editingId)) {
+      document.querySelector('[data-app="chat"]').click();
+    }
+  });
+
+  // ===== 跟随桌面应用切换 =====
+  document.querySelectorAll("[data-app]").forEach(button => {
+    button.addEventListener("click", () => {
+      const isRoles = button.dataset.app === "characters";
+
+      panel.hidden = !isRoles;
+
+      if (isRoles) {
+        appDescription.hidden = true;
+      }
+    });
+  });
+
+  // ===== 为 API 请求生成人设 =====
+  window.DouCharacters = {
+    getPrompt() {
+      const role = state.roles.find(r => r.id === activeId);
+
+      if (!role) return "";
+
+      const lines = [
+        "请扮演以下虚构故事中的角色，与用户对话。"
+      ];
+
+      fields
+        .filter(([key]) => key !== "avatar")
+        .forEach(([key, label]) => {
+          if (role[key]) {
+            lines.push(label + "：" + role[key]);
+          }
+        });
+
+      state.links
+        .filter(l => l.a === role.id || l.b === role.id)
+        .forEach(l => {
+          const first = l.a === role.id;
+
+          const other = state.roles.find(r =>
+            r.id === (first ? l.b : l.a)
+          );
+
+          lines.push(
+            "与" + other.name + "的关系和共同经历：" + l.story
+          );
+
+          // 只发送当前角色自己的态度
+          lines.push(
+            "你对对方的态度：" +
+            (first ? l.aView : l.bView)
+          );
+        });
+
+      return lines.join("\n");
+    }
+  };
+
+  loadEditor("");
+})();
   </script>
 </body>
 </html>
