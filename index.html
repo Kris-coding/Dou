@@ -184,35 +184,42 @@
       opacity: 0.7;
     }
     
-    /* 让页面覆盖手机当前的完整可视高度 */
-html {
+    /* 页面固定在屏幕内 */
+html,
+body {
+  width: 100%;
   height: 100%;
-  background: #dce8e5;
+  margin: 0;
+  overflow: hidden;
 }
 
 body {
-  position: relative;
-  height: 100vh;  /* 兼容旧浏览器 */
-  height: 100dvh; /* 跟随手机当前可视高度 */
+  position: fixed;
+  inset: 0;
+  background: #dce8e5;
 }
 
-/* 将同一张壁纸画在页面底层，避免底部露出纯色 */
-html {
+/* 恢复独立壁纸，并向底部安全区域延伸 */
+.wallpaper {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: calc(0px - env(safe-area-inset-bottom, 0px));
+
   background:
     radial-gradient(circle at 15% 20%, #fff5eb, transparent 55%),
     radial-gradient(circle at 85% 75%, #c6c4e5, transparent 55%),
     linear-gradient(150deg, #eee6ef, #dce8e5);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+
+  pointer-events: none;
 }
 
-body {
-  background: transparent;
-}
-
-/* 使用底层壁纸，避免两层渐变叠加 */
-.wallpaper {
-  display: none;
+/* 内容仍然避开刘海与底部横条 */
+.screen {
+  position: fixed;
+  inset: 0;
 }
   </style>
 </head>
@@ -256,7 +263,7 @@ body {
       </button>
     </nav>
 
-    <p class="footer">Dou · 我的小手机</p>
+   <p class="footer">Dou · 我的小手机 · 测试02</p>
   </main>
 
   <!-- 应用页面：目前用于演示打开和返回 -->
