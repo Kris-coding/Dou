@@ -15,6 +15,8 @@
   <meta name="theme-color" content="#e9e4ef">
 
   <title>Dou</title>
+  <!-- 当前代码的版本号：以后发布新版本时修改这里 -->
+<meta name="dou-version" content="0.1.1">
 
   <style>
     /* 统一尺寸计算方式 */
@@ -230,6 +232,33 @@ body {
   z-index: 1;
   overflow-y: auto;
 }
+
+    /* 设置页面中的更新区域 */
+.settings-actions {
+  margin-top: 24px;
+}
+
+/* 刷新按钮的外观 */
+.update-button {
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #eae5ef;
+}
+
+/* 正在刷新时，按钮暂时不能重复点击 */
+.update-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* 按钮下面的说明与操作结果 */
+.update-note,
+.update-status {
+  font-size: 14px;
+  line-height: 1.7;
+}
+    
   </style>
 </head>
 
@@ -288,6 +317,28 @@ body {
     </header>
 
     <p class="description" id="app-description"></p>
+    <!-- 默认隐藏，进入设置时再显示 -->
+<div class="settings-actions" id="settings-actions" hidden>
+
+  <p>
+    当前版本：<span id="current-version"></span>
+  </p>
+
+  <button class="update-button" id="update-button" type="button">
+    ↻ 刷新网页版本
+  </button>
+
+  <p class="update-note">
+    获取已发布的网页版本，保留此设备已保存的本地数据。
+  </p>
+
+  <!-- JavaScript 会在这里显示刷新进度或失败提示 -->
+  <p class="update-status"
+     id="update-status"
+     role="status"
+     aria-live="polite"></p>
+
+</div>
   </section>
 
   <script>
@@ -317,6 +368,73 @@ body {
       }
     };
 
+    // 1. 找到刚才添加的设置区域、按钮和提示文字
+const settingsActions = document.getElementById("settings-actions");
+const updateButton = document.getElementById("update-button");
+const updateStatus = document.getElementById("update-status");
+
+// 2. 读取开头的版本号，并显示在设置页面
+document.getElementById("current-version").textContent =
+  document.querySelector('meta[name="dou-version"]').content;
+
+// 3. 点击按钮时执行刷新操作
+updateButton.addEventListener("click", async () => {
+
+  // 防止连续点击
+  updateButton.disabled = true;
+  updateStatus.textContent = "正在连接网站，请稍候…";
+
+  // 超过 15 秒还未完成，就停止此次请求
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    // 复制当前网址，保留原来的域名和路径
+    const nextURL = new URL(window.location.href);
+
+    // 加上本次更新的时间，帮助避开旧 HTML 缓存
+    nextURL.searchParams.set("_dou_update", Date.now().toString());
+
+    // 先检查网页能否正常获取
+    const response = await fetch(nextURL.href, {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error("网页暂时不可用");
+    }
+
+    const html = await response.text();
+
+    // 简单检查返回的内容是否仍然是我们的小手机页面
+    if (
+      !html.includes('name="dou-version"') ||
+      !html.includes('id="home"')
+    ) {
+      throw new Error("返回内容不是 Dou 网页");
+    }
+
+    updateStatus.textContent = "已连接，正在重新打开网页…";
+
+    // 用新地址重新打开，不清除本地存储
+    window.location.replace(nextURL.href);
+
+  } catch (error) {
+
+    // 网络失败时保留当前页面
+    updateStatus.textContent =
+      "刷新未完成，请检查网络后重试。当前页面和本地数据已保留。";
+
+  } finally {
+
+    clearTimeout(timeout);
+    updateButton.disabled = false;
+
+  }
+});
+    
     let lastAppButton = null;
 
     // 点击桌面图标，打开对应页面
@@ -327,6 +445,8 @@ body {
         lastAppButton = button;
         appTitle.textContent = app.title;
         appDescription.textContent = app.description;
+        // 当前打开的是设置，就显示更新区域；其他应用则隐藏
+settingsActions.hidden = button.dataset.app !== "settings";
 
         home.hidden = true;
         appPage.hidden = false;
