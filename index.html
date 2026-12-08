@@ -418,7 +418,27 @@ body {
 #api-status:empty {
   display: none;
 }
-    
+   /* AI 回复靠左，使用白色气泡 */
+.chat-bubble-ai {
+  align-self: flex-start;
+  border-radius: 16px 16px 16px 4px;
+  background: #ffffff;
+}
+
+/* 等待回复期间，发送按钮变淡 */
+.chat-composer button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* 请求失败后的手动重试按钮 */
+.chat-retry {
+  align-self: flex-start;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #eae5ef;
+} 
   </style>
 </head>
 
@@ -736,7 +756,10 @@ function renderMessages() {
 
   messages.forEach(message => {
     const bubble = document.createElement("div");
-    bubble.className = "chat-bubble";
+    // AI 使用左侧气泡，用户继续使用原来的右侧气泡
+bubble.className = message.role === "assistant"
+  ? "chat-bubble chat-bubble-ai"
+  : "chat-bubble";
 
     // 按纯文字显示，不把用户输入当成 HTML 执行
     bubble.textContent = message.text;
@@ -747,52 +770,245 @@ function renderMessages() {
   // 滚动到最新消息
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
+    // ===== 发送消息并获取 AI 回复 =====
+
+// 找到原来的发送按钮
+const sendButton = chatForm.querySelector('button[type="submit"]');
+
+// 防止连续点击，产生多个同时进行的请求
+let replyBusy = false;
+
+// 创建重试按钮，放在聊天提示的后面
+const retryButton = document.createElement("button");
+retryButton.type = "button";
+retryButton.className = "chat-retry";
+retryButton.textContent = "重新获取回复";
+retryButton.hidden = true;
+chatStatus.after(retryButton);
+
+// 旧版消息没有 role，统一视为用户发送的消息
+function messageRole(message) {
+  return message.role === "assistant" ? "assistant" : "user";
+}
+
+// 最后一条是用户消息，表示还可以请求一次回复
+function canRetryReply() {
+  return messages.length > 0 &&
+    messageRole(messages[messages.length - 1]) === "user";
+}
+
+// 保存整个消息列表，保留原来的存储名称
+function saveChat(nextMessages) {
+  localStorage.setItem(
+    CHAT_STORAGE_KEY,
+    JSON.stringify(nextMessages)
+  );
+
+  messages = nextMessages;
+}
+
+// 获取当前 API 配置
+function readChatAPI() {
+  const config = window.DouAPI?.getActive();
+
+  if (!config) {
+    throw new Error("请先到设置中保存并启用一个 API 预设。");
+  }
+
+  return config;
+}
+
+// ===== 向 API 请求回复 =====
+async function requestAIReply() {
+  if (replyBusy || !chatStorageReady || !canRetryReply()) {
+    return;
+  }
+
+  let config;
+
+  try {
+    // 请求开始时固定使用这一份配置
+    config = readChatAPI();
+  } catch (error) {
+    chatStatus.textContent = error.message;
+    retryButton.hidden = false;
+    return;
+  }
+
+  replyBusy = true;
+  sendButton.disabled = true;
+  retryButton.hidden = true;
+  chatStatus.textContent = "正在等待回复…";
+
+  const controller = new AbortController();
+
+  // 超过 90 秒则停止等待，不会自动重复请求
+  const timeout = setTimeout(() => controller.abort(), 90000);
+
+  try {
+    // 仅将最近 20 条消息交给模型作为上下文
+    // 本地保存的完整聊天记录不会因此删除
+    const context = messages.slice(-20).map(message => ({
+      role: messageRole(message),
+      content: message.text
+    }));
+
+    const response = await fetch(
+      config.baseURL + "/chat/completions",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + config.apiKey
+        },
+
+        body: JSON.stringify({
+          model: config.model,
+          messages: context,
+          stream: false
+        }),
+
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error",
+        signal: controller.signal
+      }
+    );
+
+    if (!response.ok) {
+      const explanations = {
+        400: "请求格式或模型不兼容。",
+        401: "Key 验证失败。",
+        403: "没有调用权限。",
+        404: "聊天接口或模型不存在。",
+        429: "请求受限，请检查频率或额度。"
+      };
+
+      throw new Error(
+        `HTTP ${response.status}：` +
+        (explanations[response.status] || "接口暂时无法完成回复。")
+      );
+    }
+
+    const data = await response.json();
+
+    // 常见返回格式：choices[0].message.content
+    const reply = data?.choices?.[0]?.message?.content;
+
+    if (typeof reply !== "string" || reply.trim() === "") {
+      throw new Error("没有收到有效的文字回复，请检查模型是否支持聊天。");
+    }
+
+    const nextMessages = [
+      ...messages,
+      {
+        role: "assistant",
+        text: reply,
+        createdAt: new Date().toISOString()
+      }
+    ];
+
+    try {
+      // 回复先保存，再显示为正常收到
+      saveChat(nextMessages);
+      renderMessages();
+      chatStatus.textContent = "";
+
+    } catch (error) {
+      // 保存失败也先显示回复，方便用户复制出来
+      messages = nextMessages;
+      renderMessages();
+
+      // 暂停后续发送，避免继续产生无法保存的消息
+      chatStorageReady = false;
+
+      chatStatus.textContent =
+        "回复已收到，但本地保存失败。请先复制回复备份，暂时不要刷新。";
+    }
+
+  } catch (error) {
+    let explanation;
+
+    if (error.name === "AbortError") {
+      explanation = "等待超时。";
+
+    } else if (error instanceof TypeError) {
+      explanation = "连接失败，可能是网络或接口跨域限制。";
+
+    } else if (error instanceof SyntaxError) {
+      explanation = "接口返回的不是有效 JSON。";
+
+    } else {
+      explanation = error.message;
+    }
+
+    chatStatus.textContent =
+      explanation +
+      " 你的消息已经保存在本地，可以点击重新获取回复。";
+
+    retryButton.hidden = false;
+
+  } finally {
+    clearTimeout(timeout);
+    replyBusy = false;
+    sendButton.disabled = !chatStorageReady;
+  }
+}
 
 // ===== 点击发送 =====
-chatForm.addEventListener("submit", event => {
-  // 阻止表单默认刷新整个网页
+chatForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  if (!chatStorageReady) {
+  if (replyBusy || !chatStorageReady) {
     return;
   }
 
   const text = chatInput.value.trim();
 
-  // 空消息不发送
   if (text === "") {
     return;
   }
 
-  // 准备新列表，暂时不改动旧记录
+  // 先检查是否选择了 API；没有配置时保留输入框文字
+  try {
+    readChatAPI();
+  } catch (error) {
+    chatStatus.textContent = error.message;
+    return;
+  }
+
   const nextMessages = [
     ...messages,
     {
-      text: text,
+      role: "user",
+      text,
       createdAt: new Date().toISOString()
     }
   ];
 
   try {
-    // 先保存到当前设备；不发送给服务器
-    localStorage.setItem(
-      CHAT_STORAGE_KEY,
-      JSON.stringify(nextMessages)
-    );
-
-    // 保存成功后，才更新画面并清空输入框
-    messages = nextMessages;
-    chatInput.value = "";
-    chatStatus.textContent = "";
-
-    renderMessages();
+    // 先保存用户消息，避免请求失败后丢失
+    saveChat(nextMessages);
 
   } catch (error) {
-    // 保存失败时保留输入文字，方便重试或复制
     chatStatus.textContent =
-      "保存失败，消息尚未发送。输入文字已保留，请先复制备份。";
+      "本地保存失败，消息尚未发送，输入文字已保留。";
+    return;
   }
+
+  chatInput.value = "";
+  renderMessages();
+
+  await requestAIReply();
 });
+
+// 重试只请求回复，不会再插入一条相同的用户消息
+retryButton.addEventListener("click", requestAIReply);
+
+// 刷新后如果最后一条是用户消息，允许手动获取回复
+// 不自动请求，以免刷新时重复调用 API
+retryButton.hidden = !chatStorageReady || !canRetryReply();
 
 // 第一次加载时绘制已有记录
 renderMessages();
