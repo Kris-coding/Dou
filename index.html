@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+
+  <!-- 手机屏幕适配，允许背景延伸到屏幕边缘 -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <!-- iPhone 添加到主屏幕后，以网页应用模式打开 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style"
+        content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dou">
+  <meta name="theme-color" content="#e9e4ef">
+
+  <title>Dou</title>
+
+  <style>
+    /* 统一尺寸计算方式 */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* 清除浏览器默认留白 */
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont,
+                   "PingFang SC", sans-serif;
+      color: #41394b;
+      background: #e9e4ef;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active {
+      opacity: 0.7;
+    }
+
+    /* 壁纸层：修改这里的颜色就能改变桌面背景 */
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 20%, #fff5eb, transparent 55%),
+        radial-gradient(circle at 85% 75%, #c6c4e5, transparent 55%),
+        linear-gradient(150deg, #eee6ef, #dce8e5);
+    }
+
+    /* 页面容器：内容避开刘海和底部横条 */
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+
+      padding-top: calc(24px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      padding-left: calc(24px + env(safe-area-inset-left, 0px));
+      padding-right: calc(24px + env(safe-area-inset-right, 0px));
+    }
+
+    /* 隐藏暂时没有打开的页面 */
+    [hidden] {
+      display: none !important;
+    }
+
+    /* 桌面采用纵向布局 */
+    #home {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .intro {
+      margin-top: 24px;
+    }
+
+    .intro h1 {
+      margin: 0;
+      font-size: 42px;
+      font-weight: 600;
+      letter-spacing: 2px;
+    }
+
+    .intro p {
+      margin-top: 10px;
+      font-size: 14px;
+      opacity: 0.65;
+    }
+
+    /* 桌面上的装饰卡片 */
+    .card {
+      padding: 24px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    .card p {
+      margin: 0;
+      line-height: 1.8;
+    }
+
+    .card small {
+      display: block;
+      margin-top: 14px;
+      opacity: 0.55;
+    }
+
+    /* 四列应用图标 */
+    .apps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+    }
+
+    .app-icon {
+      display: grid;
+      place-items: center;
+      width: min(60px, 100%);
+      aspect-ratio: 1;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 6px 18px rgba(72, 57, 88, 0.08);
+      font-size: 27px;
+    }
+
+    .footer {
+      margin-top: auto;
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.45;
+    }
+
+    /* 应用内部页面 */
+    #app-page {
+      background: #f7f5f9;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .back {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: #eae5ef;
+    }
+
+    .header h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .description {
+      line-height: 1.8;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 背景独立铺满，内容区域单独留出安全距离 -->
+  <div class="wallpaper" aria-hidden="true"></div>
+
+  <!-- 手机桌面 -->
+  <main class="screen" id="home">
+    <div class="intro">
+      <h1>Dou</h1>
+      <p>一个装进口袋的小世界</p>
+    </div>
+
+    <div class="card">
+      <p>今天也有一些话，<br>想慢慢说给你听。</p>
+      <small>WELCOME TO YOUR LITTLE WORLD</small>
+    </div>
+
+    <!-- data-app 记录每个按钮对应的应用 -->
+    <nav class="apps" aria-label="桌面应用">
+      <button class="app" type="button" data-app="chat">
+        <span class="app-icon">💬</span>
+        <span>聊天</span>
+      </button>
+
+      <button class="app" type="button" data-app="characters">
+        <span class="app-icon">👤</span>
+        <span>角色</span>
+      </button>
+
+      <button class="app" type="button" data-app="worldbook">
+        <span class="app-icon">📖</span>
+        <span>世界书</span>
+      </button>
+
+      <button class="app" type="button" data-app="settings">
+        <span class="app-icon">⚙️</span>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <p class="footer">Dou · 我的小手机</p>
+  </main>
+
+  <!-- 应用页面：目前用于演示打开和返回 -->
+  <section class="screen" id="app-page"
+           aria-labelledby="app-title" hidden>
+    <header class="header">
+      <button class="back" id="back-button" type="button">
+        ‹ 返回
+      </button>
+      <h2 id="app-title" tabindex="-1"></h2>
+    </header>
+
+    <p class="description" id="app-description"></p>
+  </section>
+
+  <script>
+    // 找到需要操作的页面元素
+    const home = document.getElementById("home");
+    const appPage = document.getElementById("app-page");
+    const appTitle = document.getElementById("app-title");
+    const appDescription = document.getElementById("app-description");
+
+    // 每个应用的名称和介绍，可以自行修改
+    const apps = {
+      chat: {
+        title: "聊天",
+        description: "这里将显示聊天列表。下一步，我们来添加聊天窗口和发送消息的功能。"
+      },
+      characters: {
+        title: "角色",
+        description: "这里将设置角色的名字、头像、性格和背景故事。"
+      },
+      worldbook: {
+        title: "世界书",
+        description: "这里将保存故事背景、世界规则，以及角色生活的环境。"
+      },
+      settings: {
+        title: "设置",
+        description: "这里将设置壁纸、主题颜色，以及后续的 AI 接口。"
+      }
+    };
+
+    let lastAppButton = null;
+
+    // 点击桌面图标，打开对应页面
+    document.querySelectorAll("[data-app]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const app = apps[button.dataset.app];
+
+        lastAppButton = button;
+        appTitle.textContent = app.title;
+        appDescription.textContent = app.description;
+
+        home.hidden = true;
+        appPage.hidden = false;
+        appTitle.focus();
+      });
+    });
+
+    // 点击返回，回到桌面
+    document.getElementById("back-button").addEventListener("click", () => {
+      appPage.hidden = true;
+      home.hidden = false;
+      lastAppButton?.focus();
+    });
+  </script>
+</body>
+</html>
