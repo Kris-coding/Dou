@@ -595,6 +595,254 @@ html.chat-open body {
   margin-top: 8px;
   padding: 8px;
 }
+    /* ===== 微信式聊天布局：只影响聊天模式 ===== */
+
+#app-page.chat-mode {
+  padding:
+    env(safe-area-inset-top, 0px)
+    0
+    env(safe-area-inset-bottom, 0px);
+
+  background: #ededed;
+}
+
+#app-page.chat-mode.keyboard-open {
+  padding-bottom: 8px;
+}
+
+/* 顶栏：返回、角色名字、头像设置、切换 */
+#app-page.chat-mode > .header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+  gap: 4px;
+
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 8px;
+  background: #f7f7f7;
+}
+
+#app-page.chat-mode .header h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 18px;
+}
+
+#app-page.chat-mode .back {
+  padding: 8px;
+  background: transparent;
+  font-size: 0;
+}
+
+#app-page.chat-mode .back::before {
+  content: "‹";
+  font-size: 28px;
+}
+
+/* 这些新按钮只在聊天里显示 */
+.chat-header-action {
+  display: none;
+}
+
+#app-page.chat-mode .chat-header-action {
+  display: block;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+}
+
+#app-page.chat-mode #chat-panel:not([hidden]) {
+  gap: 0;
+}
+
+/* 联系人选择器默认收起 */
+#app-page.chat-mode .chat-contact {
+  display: none;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+#app-page.chat-mode.show-chat-selector .chat-contact {
+  display: block;
+}
+
+#app-page.chat-mode .chat-contact > span {
+  display: none;
+}
+
+#app-page.chat-mode #chat-role-picker {
+  margin: 0;
+}
+
+#app-page.chat-mode #chat-status:not(:empty) {
+  padding: 6px 12px;
+}
+
+/* 原重试按钮由新的 ▷ 取代 */
+.legacy-retry {
+  display: none !important;
+}
+
+/* 消息区 */
+#app-page.chat-mode .chat-messages {
+  padding: 16px 12px;
+  border-radius: 0;
+  background: #ededed;
+  gap: 16px;
+}
+
+.message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 用户消息反向排列：头像在右边 */
+.message-row.is-user {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+
+  overflow: hidden;
+  border-radius: 6px;
+  background: #dddde4;
+  font-size: 23px;
+}
+
+.chat-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.message-row .chat-bubble {
+  align-self: auto;
+  max-width: calc(100% - 48px);
+
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: white;
+  color: #252525;
+
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.message-row.is-user .chat-bubble {
+  background: #a9ea7a;
+}
+
+/* 输入栏：文字框、发送、请求回复 */
+#app-page.chat-mode .chat-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  align-items: end;
+  gap: 8px;
+
+  padding: 10px 12px;
+  background: #f7f7f7;
+}
+
+/* 标签继续供读屏使用，视觉上不占一整行 */
+.chat-composer .chat-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#app-page.chat-mode .chat-composer textarea {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+
+  padding: 10px;
+  border: 1px solid #dedede;
+  border-radius: 8px;
+  outline: none;
+  resize: none;
+
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* 焦点效果画在框内，避免外沿被裁掉 */
+#app-page.chat-mode .chat-composer textarea:focus {
+  border-color: #7d9f9b;
+  box-shadow: inset 0 0 0 1px #7d9f9b;
+}
+
+#app-page.chat-mode .chat-composer button {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+
+  background: #07a85a;
+  color: white;
+  font-size: 14px;
+}
+
+#app-page.chat-mode #chat-reply-control {
+  padding: 0;
+  border: 1px solid #c7cdd0;
+  border-radius: 50%;
+
+  background: white;
+  color: #49766d;
+  font-size: 24px;
+}
+
+#chat-reply-control:disabled {
+  opacity: 0.4;
+}
+
+/* 头像设置弹窗 */
+.avatar-dialog {
+  width: min(90vw, 380px);
+  max-height: 80vh;
+  overflow: auto;
+
+  padding: 20px;
+  border: 0;
+  border-radius: 18px;
+  color: #41394b;
+}
+
+.avatar-dialog::backdrop {
+  background: #0006;
+}
+
+.avatar-dialog label {
+  display: block;
+  margin: 14px 0;
+}
+
+.avatar-dialog select,
+.avatar-dialog input {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+.avatar-dialog button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+}
   </style>
   
 </head>
@@ -945,32 +1193,74 @@ try {
 
 // ===== 把消息显示在页面上 =====
 function renderMessages() {
-  // 清空的是页面中的气泡，不是本地存储
   chatMessages.replaceChildren();
+
+  const info = window.DouChatUI?.getInfo() || {
+    name: "练习联系人",
+    avatar: "💬"
+  };
+
+  // 聊天顶部显示当前角色名字
+  if (!appPage.hidden && !chatPanel.hidden) {
+    appTitle.textContent = info.name;
+  }
 
   if (messages.length === 0) {
     const empty = document.createElement("p");
+
     empty.className = "chat-empty";
-    empty.textContent = "发送第一条消息，试试本地保存吧。";
-    chatMessages.appendChild(empty);
+    empty.textContent = "先发消息，再按 ▷ 让对方回复。";
+
+    chatMessages.append(empty);
   }
 
   messages.forEach(message => {
-    const bubble = document.createElement("div");
-    // AI 使用左侧气泡，用户继续使用原来的右侧气泡
-bubble.className = message.role === "assistant"
-  ? "chat-bubble chat-bubble-ai"
-  : "chat-bubble";
+    const isAI = message.role === "assistant";
 
-    // 按纯文字显示，不把用户输入当成 HTML 执行
+    // 一整行消息：头像＋气泡
+    const row = document.createElement("div");
+
+    row.className =
+      "message-row " + (isAI ? "is-ai" : "is-user");
+
+    const avatar = document.createElement("div");
+
+    avatar.className = "chat-avatar";
+    avatar.setAttribute("role", "img");
+
+    avatar.setAttribute(
+      "aria-label",
+      isAI ? info.name + "的头像" : "我的头像"
+    );
+
+    const picture = window.DouChatUI?.getAvatar(isAI) ||
+      (isAI ? info.avatar : "👤");
+
+    // 只把本功能生成的 JPEG 数据作为图片，其余按文字显示
+    if (picture.startsWith("data:image/jpeg;base64,")) {
+      const img = document.createElement("img");
+
+      img.src = picture;
+      img.alt = "";
+
+      avatar.append(img);
+
+    } else {
+      avatar.textContent = picture;
+    }
+
+    const bubble = document.createElement("div");
+
+    bubble.className = "chat-bubble";
     bubble.textContent = message.text;
 
-    chatMessages.appendChild(bubble);
+    row.append(avatar, bubble);
+    chatMessages.append(row);
   });
 
-  // 滚动到最新消息
   chatMessages.scrollTop = chatMessages.scrollHeight;
 }
+    
     // ===== 发送消息并获取 AI 回复 =====
 
 // 找到原来的发送按钮
@@ -1165,51 +1455,66 @@ if (rolePrompt) {
   }
 }
 
-// ===== 点击发送 =====
-chatForm.addEventListener("submit", async event => {
+// ===== 发送自己的消息：只保存，不调用 API =====
+chatForm.addEventListener("submit", event => {
   event.preventDefault();
 
-  if (replyBusy || !chatStorageReady) {
-    return;
-  }
+  if (replyBusy || !chatStorageReady) return;
 
   const text = chatInput.value.trim();
 
-  if (text === "") {
-    return;
-  }
-
-  // 先检查是否选择了 API；没有配置时保留输入框文字
-  try {
-    readChatAPI();
-  } catch (error) {
-    chatStatus.textContent = error.message;
-    return;
-  }
-
-  const nextMessages = [
-    ...messages,
-    {
-      role: "user",
-      text,
-      createdAt: new Date().toISOString()
-    }
-  ];
+  if (!text) return;
 
   try {
-    // 先保存用户消息，避免请求失败后丢失
-    saveChat(nextMessages);
+    saveChat([
+      ...messages,
+      {
+        role: "user",
+        text,
+        createdAt: new Date().toISOString()
+      }
+    ]);
 
   } catch (error) {
-    chatStatus.textContent =
-      "本地保存失败，消息尚未发送，输入文字已保留。";
+    chatStatus.textContent = "保存失败，输入文字已保留。";
     return;
   }
 
   chatInput.value = "";
-  renderMessages();
+  chatStatus.textContent = "";
 
-  await requestAIReply();
+  renderMessages();
+});
+
+// Enter 发送，Shift+Enter 换行
+// 中文输入法正在选词时，不把 Enter 当作发送
+let chatComposing = false;
+let compositionFinishedAt = -Infinity;
+
+chatInput.addEventListener("compositionstart", () => {
+  chatComposing = true;
+});
+
+chatInput.addEventListener("compositionend", () => {
+  chatComposing = false;
+  compositionFinishedAt = performance.now();
+});
+
+chatInput.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.shiftKey) return;
+
+  if (
+    event.isComposing ||
+    chatComposing ||
+    event.keyCode === 229 ||
+    performance.now() - compositionFinishedAt < 80
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+
+  chatForm.requestSubmit();
 });
 
 // 重试只请求回复，不会再插入一条相同的用户消息
@@ -2244,6 +2549,280 @@ if (button.dataset.app === "chat") {
 
   loadEditor("");
 })();
+    // ===== 聊天界面、手动回复与本地头像 =====
+(() => {
+  const header = appPage.querySelector(".header");
+  const lookKey = "dou.chat-avatars.v1";
+
+  let looks = {};
+  let looksReady = true;
+
+  // 读取本机保存的聊天头像
+  try {
+    const saved = localStorage.getItem(lookKey);
+
+    if (saved !== null) {
+      looks = JSON.parse(saved);
+
+      if (
+        !looks ||
+        Array.isArray(looks) ||
+        typeof looks !== "object" ||
+        !Object.values(looks).every(v => typeof v === "string")
+      ) {
+        throw new Error("头像数据格式异常");
+      }
+    }
+  } catch (error) {
+    looks = {};
+    looksReady = false;
+  }
+
+  // 获取当前聊天角色的名字与原来的头像符号
+  function getInfo() {
+    const id = document.getElementById("chat-role-picker")?.value;
+
+    try {
+      const data = JSON.parse(
+        localStorage.getItem("dou.characters.v1") || "null"
+      );
+
+      const role = data?.roles?.find(r => r.id === id);
+
+      if (role) {
+        return {
+          name: role.name,
+          avatar: role.avatar || "💬"
+        };
+      }
+    } catch (error) {}
+
+    return {
+      name: "练习联系人",
+      avatar: "💬"
+    };
+  }
+
+  // 供消息绘制函数使用
+  window.DouChatUI = {
+    getInfo,
+
+    getAvatar(isAI) {
+      const key = isAI
+        ? "contact:" + CHAT_STORAGE_KEY
+        : "user";
+
+      return looks[key] || (isAI ? getInfo().avatar : "👤");
+    }
+  };
+
+  // 原来的重试按钮不再显示，统一使用输入栏中的 ▷
+  retryButton.classList.add("legacy-retry");
+
+  // type="button"：点击它不会提交发送表单
+  const replyControl = document.createElement("button");
+
+  replyControl.type = "button";
+  replyControl.id = "chat-reply-control";
+  replyControl.textContent = "▷";
+  replyControl.title = "让对方回复";
+  replyControl.setAttribute("aria-label", "让对方回复或重试");
+
+  chatForm.append(replyControl);
+
+  function syncReplyControl() {
+    replyControl.disabled =
+      replyBusy || !chatStorageReady || !canRetryReply();
+
+    replyControl.textContent = replyBusy ? "…" : "▷";
+  }
+
+  replyControl.addEventListener("click", async () => {
+    const pending = requestAIReply();
+
+    syncReplyControl();
+
+    try {
+      await pending;
+    } finally {
+      syncReplyControl();
+    }
+  });
+
+  // 消息或提示更新后，同步回复按钮状态
+  const observer = new MutationObserver(syncReplyControl);
+
+  observer.observe(chatMessages, {
+    childList: true
+  });
+
+  observer.observe(chatStatus, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+
+  // 顶部“切换”按钮：展开或收起原来的联系人选择器
+  const switchButton = document.createElement("button");
+
+  switchButton.type = "button";
+  switchButton.className = "chat-header-action";
+  switchButton.textContent = "切换";
+  switchButton.setAttribute("aria-expanded", "false");
+
+  switchButton.addEventListener("click", () => {
+    const open = appPage.classList.toggle("show-chat-selector");
+
+    switchButton.setAttribute("aria-expanded", String(open));
+  });
+
+  // 头像设置弹窗：这里只放固定的界面标签
+  const dialog = document.createElement("dialog");
+
+  dialog.className = "avatar-dialog";
+
+  dialog.innerHTML = `
+    <h3>聊天头像</h3>
+
+    <p>图片保存在当前设备，不上传。</p>
+
+    <label>
+      更换谁的头像？
+      <select id="avatar-owner">
+        <option value="user">我自己（所有聊天共用）</option>
+        <option value="contact">当前对方</option>
+      </select>
+    </label>
+
+    <label>
+      选择图片
+      <input id="avatar-file"
+             type="file"
+             accept="image/jpeg,image/png,image/webp">
+    </label>
+
+    <p id="avatar-feedback" role="status"></p>
+
+    <button type="button" id="avatar-close">完成</button>
+  `;
+
+  document.body.append(dialog);
+
+  const owner = dialog.querySelector("#avatar-owner");
+  const fileInput = dialog.querySelector("#avatar-file");
+  const feedback = dialog.querySelector("#avatar-feedback");
+
+  let contactKey = "";
+
+  const avatarButton = document.createElement("button");
+
+  avatarButton.type = "button";
+  avatarButton.className = "chat-header-action";
+  avatarButton.textContent = "头像";
+
+  avatarButton.addEventListener("click", () => {
+    contactKey = "contact:" + CHAT_STORAGE_KEY;
+
+    feedback.textContent = looksReady
+      ? ""
+      : "头像数据读取失败，已暂停修改。";
+
+    fileInput.disabled = !looksReady;
+
+    dialog.showModal();
+  });
+
+  dialog.querySelector("#avatar-close").addEventListener(
+    "click",
+    () => dialog.close()
+  );
+
+  header.append(avatarButton, switchButton);
+
+  // ===== 选择图片、缩小并保存 =====
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0];
+
+    if (!file || !looksReady) return;
+
+    // 固定本次操作的目标，避免异步处理中指向别的角色
+    const target = owner.value === "user"
+      ? "user"
+      : contactKey;
+
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 10 * 1024 * 1024
+    ) {
+      feedback.textContent =
+        "请选择 10MB 以内的 JPG、PNG 或 WebP 图片。";
+
+      fileInput.value = "";
+      return;
+    }
+
+    fileInput.disabled = true;
+    feedback.textContent = "正在处理…";
+
+    const url = URL.createObjectURL(file);
+
+    try {
+      const image = new Image();
+
+      image.src = url;
+      await image.decode();
+
+      // 居中裁为正方形，缩小到 192×192，节约本地空间
+      const canvas = document.createElement("canvas");
+
+      canvas.width = canvas.height = 192;
+
+      const side = Math.min(
+        image.naturalWidth,
+        image.naturalHeight
+      );
+
+      canvas.getContext("2d").drawImage(
+        image,
+        (image.naturalWidth - side) / 2,
+        (image.naturalHeight - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        192,
+        192
+      );
+
+      const next = {
+        ...looks,
+        [target]: canvas.toDataURL("image/jpeg", 0.85)
+      };
+
+      // 保存成功后才替换当前头像
+      localStorage.setItem(lookKey, JSON.stringify(next));
+      looks = next;
+
+      renderMessages();
+
+      feedback.textContent = "头像已保存。";
+
+    } catch (error) {
+      feedback.textContent =
+        "图片处理或保存失败，原头像仍保留。";
+
+    } finally {
+      URL.revokeObjectURL(url);
+
+      fileInput.value = "";
+      fileInput.disabled = false;
+    }
+  });
+
+  renderMessages();
+  syncReplyControl();
+})();
+    
   </script>
 </body>
 </html>
