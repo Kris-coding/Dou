@@ -221,6 +221,23 @@ body {
   position: fixed;
   inset: 0;
 }
+    /* 默认壁纸：图片与 index.html 放在同一个文件夹 */
+.wallpaper {
+  display: block;
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100lvh;
+
+  background: url("./wallpaper.jpg") center center / cover no-repeat;
+  pointer-events: none;
+}
+
+/* 图片加载前的底色 */
+html,
+body {
+  background: #e8edf3;
+}
   </style>
 </head>
 
@@ -263,7 +280,7 @@ body {
       </button>
     </nav>
 
-   <p class="footer">Dou · 我的小手机 · 测试02</p>
+   <p class="footer">Dou · 我的小手机 · 测试03</p>
   </main>
 
   <!-- 应用页面：目前用于演示打开和返回 -->
