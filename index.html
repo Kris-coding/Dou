@@ -183,6 +183,37 @@
       line-height: 1.8;
       opacity: 0.7;
     }
+    
+    /* 让页面覆盖手机当前的完整可视高度 */
+html {
+  height: 100%;
+  background: #dce8e5;
+}
+
+body {
+  position: relative;
+  height: 100vh;  /* 兼容旧浏览器 */
+  height: 100dvh; /* 跟随手机当前可视高度 */
+}
+
+/* 将同一张壁纸画在页面底层，避免底部露出纯色 */
+html {
+  background:
+    radial-gradient(circle at 15% 20%, #fff5eb, transparent 55%),
+    radial-gradient(circle at 85% 75%, #c6c4e5, transparent 55%),
+    linear-gradient(150deg, #eee6ef, #dce8e5);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+body {
+  background: transparent;
+}
+
+/* 使用底层壁纸，避免两层渐变叠加 */
+.wallpaper {
+  display: none;
+}
   </style>
 </head>
 
