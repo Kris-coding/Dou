@@ -10,7 +10,7 @@
   <!-- iPhone 添加到主屏幕后，以网页应用模式打开 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style"
-      content="default">
+      content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Dou">
   <meta name="theme-color" content="#e9e4ef">
 
@@ -184,32 +184,50 @@
       opacity: 0.7;
     }
     
-   /* 页面底层也使用壁纸，避免露出纯色背景 */
+   /* 页面基础尺寸 */
 html {
+  width: 100%;
   height: 100%;
-  min-height: 100%;
-  background: #e8edf3 url("./wallpaper.jpg")
-              center center / cover no-repeat;
+  background: #e8edf3;
 }
 
 body {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: static;
   margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: transparent;
 }
 
-/* 背景由 html 统一绘制，关闭原来的壁纸层 */
+/* 与参考网站一样，用固定容器承载图片 */
 .wallpaper {
-  display: none;
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #e8edf3;
+  pointer-events: none;
 }
 
-/* 内容独立滚动，原来的安全区 padding 继续保留 */
-.screen {
+/* 图片保持比例，覆盖整个容器 */
+.wallpaper img {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* 内容位于壁纸上方，原有安全区留白继续生效 */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
   overflow-y: auto;
 }
   </style>
@@ -217,7 +235,9 @@ body {
 
 <body>
   <!-- 背景独立铺满，内容区域单独留出安全距离 -->
-  <div class="wallpaper" aria-hidden="true"></div>
+ <div class="wallpaper" aria-hidden="true">
+  <img src="./wallpaper.jpg" alt="">
+</div>
 
   <!-- 手机桌面 -->
   <main class="screen" id="home">
@@ -254,7 +274,7 @@ body {
       </button>
     </nav>
 
-   <p class="footer">Dou · 我的小手机 · 测试04</p>
+   <p class="footer">Dou · 我的小手机 · 测试05</p>
   </main>
 
   <!-- 应用页面：目前用于演示打开和返回 -->
