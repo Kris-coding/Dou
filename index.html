@@ -439,6 +439,79 @@ body {
   border-radius: 12px;
   background: #eae5ef;
 } 
+    /* 仅在聊天打开时，锁住网页外层 */
+html.chat-open,
+html.chat-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 聊天页面使用当前可见区域，而不是整页滚动 */
+#app-page.chat-mode {
+  top: var(--chat-top, 0px);
+  bottom: auto;
+  height: var(--chat-height, 100%);
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 标题与返回按钮不参与缩小 */
+#app-page.chat-mode > .header {
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+/* 聊天主体填满标题下面的剩余空间 */
+#app-page.chat-mode #chat-panel:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  gap: 10px;
+}
+
+/* 联系人、提示、重试按钮保留各自高度 */
+#app-page.chat-mode .chat-contact,
+#app-page.chat-mode #chat-status,
+#app-page.chat-mode .chat-retry {
+  flex-shrink: 0;
+}
+
+/* 长错误提示允许单独滚动，避免挤掉输入框 */
+#app-page.chat-mode #chat-status {
+  max-height: 60px;
+  overflow-y: auto;
+}
+
+/* 覆盖原来的 42vh 和最小 180px：
+   消息区使用剩余空间，并在内部滚动 */
+#app-page.chat-mode .chat-messages {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* 输入区放在聊天主体底部，不随消息滚动 */
+#app-page.chat-mode .chat-composer {
+  flex-shrink: 0;
+}
+
+/* 固定输入框尺寸，长输入在框内滚动 */
+#app-page.chat-mode .chat-composer textarea {
+  height: 64px;
+  resize: none;
+  overflow-y: auto;
+  font-size: 16px;
+}
+
+/* 键盘展开后，底部只保留一点间距 */
+#app-page.chat-mode.keyboard-open {
+  padding-bottom: 10px;
+}
   </style>
 </head>
 
@@ -1504,7 +1577,111 @@ if (button.dataset.app === "chat") {
     showStatus("本地 API 预设读取失败，已暂停修改以保护原数据。");
   }
 })();
-    
+   // ===== 聊天页面：适配手机键盘 =====
+(() => {
+  const page = document.getElementById("app-page");
+  const panel = document.getElementById("chat-panel");
+  const input = document.getElementById("chat-input");
+  const list = document.getElementById("chat-messages");
+  const root = document.documentElement;
+
+  // 浏览器当前真正可见的区域
+  const viewport = window.visualViewport;
+
+  let frame = 0;
+
+  function updateChatLayout() {
+    frame = 0;
+
+    // 只有聊天页面打开时，才启用这套布局
+    const isChatOpen = !page.hidden && !panel.hidden;
+
+    page.classList.toggle("chat-mode", isChatOpen);
+    root.classList.toggle("chat-open", isChatOpen);
+
+    if (!isChatOpen) {
+      page.classList.remove("keyboard-open");
+      page.style.removeProperty("--chat-height");
+      page.style.removeProperty("--chat-top");
+      return;
+    }
+
+    // 记录调整前是否接近最新消息
+    const nearBottom =
+      list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+
+    const visibleHeight = viewport
+      ? viewport.height
+      : window.innerHeight;
+
+    const visibleTop = viewport
+      ? viewport.offsetTop
+      : 0;
+
+    // 用可见高度调整聊天页面，用偏移量补偿 Safari 的自动上移
+    page.style.setProperty(
+      "--chat-height",
+      visibleHeight + "px"
+    );
+
+    page.style.setProperty(
+      "--chat-top",
+      visibleTop + "px"
+    );
+
+    // 根据输入焦点和高度差，估计键盘是否展开
+    const fullHeight = Math.max(
+      root.clientHeight,
+      window.innerHeight
+    );
+
+    const keyboardOpen =
+      document.activeElement === input &&
+      fullHeight - visibleHeight > 120;
+
+    page.classList.toggle("keyboard-open", keyboardOpen);
+
+    // 原本就在底部时，调整后继续显示最新消息
+    if (nearBottom) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }
+
+  // 把连续触发的事件合并到下一次画面更新
+  function scheduleLayout() {
+    if (!frame) {
+      frame = requestAnimationFrame(updateChatLayout);
+    }
+  }
+
+  // 键盘弹出、收起或 Safari 移动可见区域时重新计算
+  if (viewport) {
+    viewport.addEventListener("resize", scheduleLayout);
+    viewport.addEventListener("scroll", scheduleLayout);
+  }
+
+  window.addEventListener("resize", scheduleLayout);
+  window.addEventListener("pageshow", scheduleLayout);
+
+  input.addEventListener("focus", scheduleLayout);
+  input.addEventListener("blur", scheduleLayout);
+
+  // 原有代码通过 hidden 切换页面；
+  // 这里监听它，自动判断是否进入或离开聊天
+  const observer = new MutationObserver(scheduleLayout);
+
+  observer.observe(page, {
+    attributes: true,
+    attributeFilter: ["hidden"]
+  });
+
+  observer.observe(panel, {
+    attributes: true,
+    attributeFilter: ["hidden"]
+  });
+
+  scheduleLayout();
+})(); 
   </script>
 </body>
 </html>
