@@ -418,19 +418,30 @@ body {
   border-radius: 12px;
   background: #eae5ef;
 } 
-    /* 仅在聊天打开时，锁住网页外层 */
+
+  /* 聊天期间，禁止网页外层滚动 */
 html.chat-open,
 html.chat-open body {
   overflow: hidden;
   overscroll-behavior: none;
 }
 
-/* 聊天页面使用当前可见区域，而不是整页滚动 */
+/* 固定网页外层，聊天记录仍在自己的容器里滚动 */
+html.chat-open body {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+}
+
+/* 聊天页使用键盘上方的可见高度 */
 #app-page.chat-mode {
-  top: var(--chat-top, 0px);
+  top: 0;
   bottom: auto;
   height: var(--chat-height, 100%);
   min-height: 0;
+
+  /* 用位移补偿浏览器的可见区域偏移 */
+  transform: translate3d(0, var(--chat-top, 0px), 0);
 
   display: flex;
   flex-direction: column;
@@ -486,10 +497,6 @@ html.chat-open body {
   font-size: 16px;
 }
 
-/* 键盘展开后，底部只保留一点间距 */
-#app-page.chat-mode.keyboard-open {
-  padding-bottom: 10px;
-}
     /* 角色编辑页 */
 .roles-panel:not([hidden]),
 #role-fields,
@@ -584,8 +591,11 @@ html.chat-open body {
   background: #ededed;
 }
 
-#app-page.chat-mode.keyboard-open {
-  padding-bottom: 8px;
+/* 键盘覆盖底部时，扣除已经不需要的安全区留白 */
+#app-page.chat-mode {
+  padding-bottom: max(0px, calc(
+    env(safe-area-inset-bottom, 0px) - var(--chat-covered-bottom, 0px)
+  ));
 }
 
 /* 顶栏：返回、角色名字、头像设置、切换 */
