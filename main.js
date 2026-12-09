@@ -20,6 +20,12 @@ import {
   buildCharacterPrompt
 } from "./core/characters.js";
 
+// 引入角色 App 的表单界面方法
+import {
+  createCharacterFields,
+  fillCharacterForm
+} from "./apps/characters/character-editor.js";
+
   // 找到需要操作的页面元素
     const home = document.getElementById("home");
     const appPage = document.getElementById("app-page");
@@ -572,27 +578,8 @@ initSettings();
     // 表单使用公共角色字段清单。
   const fields = CHARACTER_FIELDS;
 
-  // 简短信息用 input，其余用多行 textarea
-  const shortFields = new Set([
-    "name", "avatar", "age", "gender", "height", "job", "userName"
-  ]);
-
-  fields.forEach(([key, title, hint]) => {
-    const label = document.createElement("label");
-    label.htmlFor = "role-" + key;
-    label.textContent = title;
-
-    const input = document.createElement(
-      shortFields.has(key) ? "input" : "textarea"
-    );
-
-    input.id = label.htmlFor;
-    input.placeholder = hint;
-    input.maxLength = shortFields.has(key) ? 120 : 10000;
-    input.required = key === "name";
-
-    byId("role-fields").append(label, input);
-  });
+    // 由角色 App 模块创建表单输入框。
+  createCharacterFields();
 
   // roles 是角色档案，links 是人物关系
   let state = { roles: [], links: [] };
@@ -721,11 +708,9 @@ initSettings();
   function loadEditor(id) {
     const role = state.roles.find(r => r.id === id);
     editingId = role?.id || "";
-
-    fields.forEach(([key]) => {
-      byId("role-" + key).value = role?.[key] || "";
-    });
-
+    
+    fillCharacterForm(role);
+    
     renderChoices();
     renderRelations();
   }
