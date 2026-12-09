@@ -2,10 +2,13 @@
 // 引入公共存储模块，供聊天、角色、API 预设和头像共同使用
 import { readText, writeText } from "./core/storage.js";
 
-// 引入公共 API 请求模块
+// 引入公共 API 请求和预设管理
 import {
   fetchModels,
-  fetchChatCompletion
+  fetchChatCompletion,
+  loadAPIPresets,
+  saveAPIPresets,
+  getActiveAPI
 } from "./core/api.js";
 
   // 找到需要操作的页面元素
@@ -255,7 +258,7 @@ function saveChat(nextMessages) {
 
 // 获取当前 API 配置
 function readChatAPI() {
-  const config = window.DouAPI?.getActive();
+  const config = getActiveAPI();
 
   if (!config) {
     throw new Error("请先到设置中保存并启用一个 API 预设。");
@@ -502,8 +505,6 @@ if (button.dataset.app === "chat") {
     });
     // ===== API 预设管理 =====
 (() => {
-  // 这个存储名称以后不要随意改，更新网页时继续读取它
-  const STORAGE_KEY = "dou.api-presets.v1";
 
   // 简写：通过 id 找到页面元素
   const find = id => document.getElementById(id);
@@ -543,71 +544,32 @@ if (button.dataset.app === "chat") {
     status.textContent = message;
   }
 
-  // ===== 读取本地预设 =====
+    // ===== 通过公共模块读取本地预设 =====
   try {
-    const saved = readText(STORAGE_KEY);
-
-    if (saved !== null) {
-      const parsed = JSON.parse(saved);
-
-      // 读取前检查格式，损坏的数据不自动覆盖
-      const valid =
-        parsed !== null &&
-        typeof parsed === "object" &&
-        typeof parsed.activeId === "string" &&
-        Array.isArray(parsed.presets) &&
-        parsed.presets.every(p =>
-          p !== null &&
-          typeof p === "object" &&
-          typeof p.id === "string" &&
-          typeof p.name === "string" &&
-          typeof p.baseURL === "string" &&
-          typeof p.apiKey === "string" &&
-          typeof p.model === "string" &&
-          Array.isArray(p.models) &&
-          p.models.every(id => typeof id === "string") &&
-          p.models.includes(p.model)
-        );
-
-      if (!valid) {
-        throw new Error("预设格式不正确");
-      }
-
-      const ids = parsed.presets.map(p => p.id);
-
-      if (
-        new Set(ids).size !== ids.length ||
-        ids.includes("") ||
-        (parsed.activeId !== "" && !ids.includes(parsed.activeId))
-      ) {
-        throw new Error("预设编号不正确");
-      }
-
-      state = parsed;
-    }
+    state = loadAPIPresets();
   } catch (error) {
     storageReady = false;
-    showStatus("本地 API 预设读取失败，已暂停修改以保护原数据。");
+    showStatus(
+      "本地 API 预设读取失败，已暂停修改以保护原数据。"
+    );
   }
-
-  // ===== 保存：先写入成功，再更新内存状态 =====
+  
+   // ===== 保存成功后，更新设置界面使用的数据 =====
   function persist(nextState) {
     if (!storageReady) {
-      showStatus("本地预设无法读取，暂时不能保存或删除。");
+      showStatus(
+        "本地预设无法读取，暂时不能保存或删除。"
+      );
       return false;
     }
 
     try {
-      writeText(
-        STORAGE_KEY,
-        JSON.stringify(nextState)
-      );
-
-      state = nextState;
+      state = saveAPIPresets(nextState);
       return true;
-
     } catch (error) {
-      showStatus("保存失败，原有预设未修改。请检查设备存储空间。");
+      showStatus(
+        "保存失败，原有预设未修改。请检查设备存储空间。"
+      );
       return false;
     }
   }
@@ -921,22 +883,6 @@ if (button.dataset.app === "chat") {
       showStatus("预设已删除，聊天记录未修改。");
     }
   });
-
-  // 给之后的聊天功能预留一个读取当前配置的方法
-  // 不会把 Key 显示在页面或输出到控制台
-  window.DouAPI = {
-    getActive() {
-      const active = state.presets.find(p => p.id === state.activeId);
-
-      return active
-        ? {
-            baseURL: active.baseURL,
-            apiKey: active.apiKey,
-            model: active.model
-          }
-        : null;
-    }
-  };
 
   // 打开网页时，默认显示当前使用的配置
   loadPreset(state.activeId);
