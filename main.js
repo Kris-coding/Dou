@@ -1,4 +1,6 @@
-// 从 index.html 搬出的原有功能，后续逐步拆分
+
+// 引入公共存储模块，供聊天、角色、API 预设和头像共同使用
+import { readText, writeText } from "./core/storage.js";
 
   // 找到需要操作的页面元素
     const home = document.getElementById("home");
@@ -111,7 +113,7 @@ let chatStorageReady = true;
 
 // ===== 打开网页时，读取设备中保存的记录 =====
 try {
-  const saved = localStorage.getItem(CHAT_STORAGE_KEY);
+  const saved = readText(CHAT_STORAGE_KEY);
 
   if (saved !== null) {
     const parsed = JSON.parse(saved);
@@ -237,7 +239,7 @@ function canRetryReply() {
 
 // 保存整个消息列表，保留原来的存储名称
 function saveChat(nextMessages) {
-  localStorage.setItem(
+  writeText(
     CHAT_STORAGE_KEY,
     JSON.stringify(nextMessages)
   );
@@ -553,7 +555,7 @@ if (button.dataset.app === "chat") {
 
   // ===== 读取本地预设 =====
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = readText(STORAGE_KEY);
 
     if (saved !== null) {
       const parsed = JSON.parse(saved);
@@ -606,7 +608,7 @@ if (button.dataset.app === "chat") {
     }
 
     try {
-      localStorage.setItem(
+      writeText(
         STORAGE_KEY,
         JSON.stringify(nextState)
       );
@@ -1135,7 +1137,7 @@ if (button.dataset.app === "chat") {
 
   // ===== 读取本地角色档案 =====
   try {
-    const saved = localStorage.getItem(KEY);
+    const saved = readText(KEY);
 
     if (saved !== null) {
       const data = JSON.parse(saved);
@@ -1348,7 +1350,7 @@ if (button.dataset.app === "chat") {
 
     try {
       // 先保存成功，再更新内存与界面
-      localStorage.setItem(KEY, JSON.stringify(next));
+      writeText(KEY, JSON.stringify(next));
       state = next;
 
       loadEditor(role.id);
@@ -1383,7 +1385,7 @@ if (button.dataset.app === "chat") {
       : "dou.practice-chat.v1";
 
     try {
-      const raw = localStorage.getItem(key);
+      const raw = readText(key);
       const history = raw === null ? [] : JSON.parse(raw);
 
       if (
@@ -1506,7 +1508,7 @@ if (button.dataset.app === "chat") {
 
   // 读取本机保存的聊天头像
   try {
-    const saved = localStorage.getItem(lookKey);
+    const saved = readText(lookKey);
 
     if (saved !== null) {
       looks = JSON.parse(saved);
@@ -1531,7 +1533,7 @@ if (button.dataset.app === "chat") {
 
     try {
       const data = JSON.parse(
-        localStorage.getItem("dou.characters.v1") || "null"
+        readText("dou.characters.v1") || "null"
       );
 
       const role = data?.roles?.find(r => r.id === id);
@@ -1747,7 +1749,7 @@ if (button.dataset.app === "chat") {
       };
 
       // 保存成功后才替换当前头像
-      localStorage.setItem(lookKey, JSON.stringify(next));
+      writeText(lookKey, JSON.stringify(next));
       looks = next;
 
       renderMessages();
