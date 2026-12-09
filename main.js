@@ -11,6 +11,13 @@ import {
 // 设置 App 的启动方法
 import { initSettings } from "./apps/settings/settings.js";
 
+// 引入全局角色数据管理
+import {
+  loadCharacters,
+  saveCharacters,
+  getCharacterById
+} from "./core/characters.js";
+
   // 找到需要操作的页面元素
     const home = document.getElementById("home");
     const appPage = document.getElementById("app-page");
@@ -550,7 +557,6 @@ initSettings();
 })(); 
     // ===== 第一版角色管理 =====
 (() => {
-  const KEY = "dou.characters.v1";
   const byId = id => document.getElementById(id);
 
   const panel = byId("roles-panel");
@@ -611,42 +617,13 @@ initSettings();
   const drafts = new Map();
   let relationRows = [];
 
-  // ===== 读取本地角色档案 =====
+  // ===== 通过公共模块读取角色档案 =====
   try {
-    const saved = readText(KEY);
-
-    if (saved !== null) {
-      const data = JSON.parse(saved);
-
-      if (
-        !data ||
-        !Array.isArray(data.roles) ||
-        !Array.isArray(data.links) ||
-        !data.roles.every(r =>
-          r &&
-          typeof r.id === "string" &&
-          r.id &&
-          fields.every(([k]) => typeof r[k] === "string")
-        ) ||
-        new Set(data.roles.map(r => r.id)).size !== data.roles.length ||
-        !data.links.every(l =>
-          l &&
-          typeof l.a === "string" &&
-          typeof l.b === "string" &&
-          l.a !== l.b &&
-          ["story", "aView", "bView"].every(k => typeof l[k] === "string") &&
-          data.roles.some(r => r.id === l.a) &&
-          data.roles.some(r => r.id === l.b)
-        )
-      ) {
-        throw new Error("角色档案格式不正确");
-      }
-
-      state = data;
-    }
+    state = loadCharacters();
   } catch (error) {
     editable = false;
-    status.textContent = "角色档案读取失败，已暂停修改以保护原数据。";
+    status.textContent =
+      "角色档案读取失败，已暂停修改以保护原数据。";
     form.querySelector('button[type="submit"]').disabled = true;
   }
 
@@ -826,8 +803,7 @@ initSettings();
 
     try {
       // 先保存成功，再更新内存与界面
-      writeText(KEY, JSON.stringify(next));
-      state = next;
+      state = saveCharacters(next);
 
       loadEditor(role.id);
 
@@ -1008,12 +984,8 @@ initSettings();
     const id = document.getElementById("chat-role-picker")?.value;
 
     try {
-      const data = JSON.parse(
-        readText("dou.characters.v1") || "null"
-      );
-
-      const role = data?.roles?.find(r => r.id === id);
-
+           const role = getCharacterById(id);
+      
       if (role) {
         return {
           name: role.name,
