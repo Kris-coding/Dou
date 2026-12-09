@@ -582,32 +582,32 @@ html.chat-open body {
 }
     /* ===== 微信式聊天布局：只影响聊天模式 ===== */
 
+/* 外层不再统一留出上下安全区 */
+/* 顶部交给导航栏，底部交给输入栏 */
 #app-page.chat-mode {
-  padding:
-    env(safe-area-inset-top, 0px)
-    0
-    env(safe-area-inset-bottom, 0px);
-
+  padding: 0;
   background: #ededed;
 }
 
-/* 键盘覆盖底部时，扣除已经不需要的安全区留白 */
-#app-page.chat-mode {
-  padding-bottom: max(0px, calc(
-    env(safe-area-inset-bottom, 0px) - var(--chat-covered-bottom, 0px)
-  ));
-}
+
 
 /* 顶栏：返回、角色名字、头像设置、切换 */
+/* 顶部安全区与导航栏使用同一块背景 */
 #app-page.chat-mode > .header {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+  align-items: center;
   gap: 4px;
 
-  min-height: 52px;
+  min-height: calc(44px + env(safe-area-inset-top, 0px));
   margin: 0;
-  padding: 6px 8px;
-  background: #f7f7f7;
+
+  padding:
+    calc(6px + env(safe-area-inset-top, 0px))
+    8px
+    6px;
+
+  background: #ededed;
 }
 
 #app-page.chat-mode .header h2 {
@@ -732,6 +732,7 @@ html.chat-open body {
 }
 
 /* 输入栏：文字框、发送、请求回复 */
+/* 输入栏背景延伸到底部手势区 */
 #app-page.chat-mode .chat-composer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 40px;
@@ -739,6 +740,15 @@ html.chat-open body {
   gap: 8px;
 
   padding: 10px 12px;
+
+  /* 键盘收起时避开手势条，展开时扣除这部分留白 */
+  padding-bottom: calc(
+    10px + max(0px,
+      env(safe-area-inset-bottom, 0px)
+      - var(--chat-covered-bottom, 0px)
+    )
+  );
+
   background: #f7f7f7;
 }
 
