@@ -1,0 +1,823 @@
+css搬家
+ /* 统一尺寸计算方式 */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* 清除浏览器默认留白 */
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont,
+                   "PingFang SC", sans-serif;
+      color: #41394b;
+      background: #e9e4ef;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active {
+      opacity: 0.7;
+    }
+
+    /* 壁纸层：修改这里的颜色就能改变桌面背景 */
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 15% 20%, #fff5eb, transparent 55%),
+        radial-gradient(circle at 85% 75%, #c6c4e5, transparent 55%),
+        linear-gradient(150deg, #eee6ef, #dce8e5);
+    }
+
+    /* 页面容器：内容避开刘海和底部横条 */
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+
+      padding-top: calc(24px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      padding-left: calc(24px + env(safe-area-inset-left, 0px));
+      padding-right: calc(24px + env(safe-area-inset-right, 0px));
+    }
+
+    /* 隐藏暂时没有打开的页面 */
+    [hidden] {
+      display: none !important;
+    }
+
+    /* 桌面采用纵向布局 */
+    #home {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .intro {
+      margin-top: 24px;
+    }
+
+    .intro h1 {
+      margin: 0;
+      font-size: 42px;
+      font-weight: 600;
+      letter-spacing: 2px;
+    }
+
+    .intro p {
+      margin-top: 10px;
+      font-size: 14px;
+      opacity: 0.65;
+    }
+
+    /* 桌面上的装饰卡片 */
+    .card {
+      padding: 24px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    .card p {
+      margin: 0;
+      line-height: 1.8;
+    }
+
+    .card small {
+      display: block;
+      margin-top: 14px;
+      opacity: 0.55;
+    }
+
+    /* 四列应用图标 */
+    .apps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: 12px;
+    }
+
+    .app-icon {
+      display: grid;
+      place-items: center;
+      width: min(60px, 100%);
+      aspect-ratio: 1;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 6px 18px rgba(72, 57, 88, 0.08);
+      font-size: 27px;
+    }
+
+    .footer {
+      margin-top: auto;
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.45;
+    }
+
+    /* 应用内部页面 */
+    #app-page {
+      background: #f7f5f9;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .back {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: #eae5ef;
+    }
+
+    .header h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .description {
+      line-height: 1.8;
+      opacity: 0.7;
+    }
+    
+   /* 页面基础尺寸 */
+html {
+  width: 100%;
+  height: 100%;
+  background: #e8edf3;
+}
+
+body {
+  position: static;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: transparent;
+}
+
+/* 与参考网站一样，用固定容器承载图片 */
+.wallpaper {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #e8edf3;
+  pointer-events: none;
+}
+
+/* 图片保持比例，覆盖整个容器 */
+.wallpaper img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* 内容位于壁纸上方，原有安全区留白继续生效 */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow-y: auto;
+}
+
+    /* 设置页面中的更新区域 */
+.settings-actions {
+  margin-top: 24px;
+}
+
+/* 刷新按钮的外观 */
+.update-button {
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #eae5ef;
+}
+
+/* 正在刷新时，按钮暂时不能重复点击 */
+.update-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+/* 按钮下面的说明与操作结果 */
+.update-note,
+.update-status {
+  font-size: 14px;
+  line-height: 1.7;
+}
+    /* 聊天区域采用上下排列 */
+#chat-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chat-contact {
+  margin: 0;
+  font-weight: 600;
+}
+
+#chat-status {
+  margin: 0;
+  color: #a43e3e;
+  font-size: 13px;
+}
+
+/* 没有提示时，不占用空间 */
+#chat-status:empty {
+  display: none;
+}
+
+/* 消息区：消息多了以后可以内部滚动 */
+.chat-messages {
+  height: 42vh;
+  min-height: 180px;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 18px;
+  background: #eeebf1;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 每一条消息 */
+.chat-bubble {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: #d8d0e7;
+  color: #41394b;
+
+  /* 保留换行，长文字也能自动折行 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+}
+
+.chat-empty {
+  margin: auto;
+  color: #82798b;
+  font-size: 14px;
+  text-align: center;
+}
+/* 输入区 */
+.chat-composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.chat-label {
+  width: 100%;
+  font-size: 14px;
+}
+
+.chat-composer textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #ddd5e5;
+  border-radius: 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.chat-composer button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #d8d0e7;
+}
+/* API 配置区域 */
+.api-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  margin-top: 32px;
+  padding-top: 24px;
+  padding-bottom: 24px;
+  border-top: 1px solid #ddd5e5;
+}
+
+.api-settings h3 {
+  margin: 0;
+}
+
+.api-settings label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.api-settings input,
+.api-settings select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #ddd5e5;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+
+  /* 手机输入框使用 16px 字号 */
+  font-size: 16px;
+}
+
+.api-settings button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #eae5ef;
+}
+
+.api-settings button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.api-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.api-help {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #756c7e;
+}
+
+#api-status {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#api-status:empty {
+  display: none;
+}
+   /* AI 回复靠左，使用白色气泡 */
+.chat-bubble-ai {
+  align-self: flex-start;
+  border-radius: 16px 16px 16px 4px;
+  background: #ffffff;
+}
+
+/* 等待回复期间，发送按钮变淡 */
+.chat-composer button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* 请求失败后的手动重试按钮 */
+.chat-retry {
+  align-self: flex-start;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #eae5ef;
+} 
+    /* 仅在聊天打开时，锁住网页外层 */
+html.chat-open,
+html.chat-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 聊天页面使用当前可见区域，而不是整页滚动 */
+#app-page.chat-mode {
+  top: var(--chat-top, 0px);
+  bottom: auto;
+  height: var(--chat-height, 100%);
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 标题与返回按钮不参与缩小 */
+#app-page.chat-mode > .header {
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+/* 聊天主体填满标题下面的剩余空间 */
+#app-page.chat-mode #chat-panel:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  gap: 10px;
+}
+
+/* 联系人、提示、重试按钮保留各自高度 */
+#app-page.chat-mode .chat-contact,
+#app-page.chat-mode #chat-status,
+#app-page.chat-mode .chat-retry {
+  flex-shrink: 0;
+}
+
+/* 长错误提示允许单独滚动，避免挤掉输入框 */
+#app-page.chat-mode #chat-status {
+  max-height: 60px;
+  overflow-y: auto;
+}
+
+/* 覆盖原来的 42vh 和最小 180px：
+   消息区使用剩余空间，并在内部滚动 */
+#app-page.chat-mode .chat-messages {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+/* 输入区放在聊天主体底部，不随消息滚动 */
+#app-page.chat-mode .chat-composer {
+  flex-shrink: 0;
+}
+/* 固定输入框尺寸，长输入在框内滚动 */
+#app-page.chat-mode .chat-composer textarea {
+  height: 64px;
+  resize: none;
+  overflow-y: auto;
+  font-size: 16px;
+}
+
+/* 键盘展开后，底部只保留一点间距 */
+#app-page.chat-mode.keyboard-open {
+  padding-bottom: 10px;
+}
+    /* 角色编辑页 */
+.roles-panel:not([hidden]),
+#role-fields,
+#role-relations {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.roles-panel label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.roles-panel input,
+.roles-panel textarea,
+.roles-panel select,
+#chat-role-picker {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #ddd5e5;
+  border-radius: 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.roles-panel textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.roles-panel button {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #eae5ef;
+}
+
+.roles-panel button:disabled {
+  opacity: 0.5;
+}
+
+.roles-panel details {
+  margin: 16px 0;
+}
+
+.roles-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.role-note,
+#role-status,
+.roles-panel details p {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.role-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.role-link {
+  padding: 14px;
+  border: 1px solid #ddd5e5;
+  border-radius: 12px;
+}
+
+.role-link label {
+  display: block;
+  margin: 10px 0 6px;
+}
+
+/* 聊天内选择练习联系人或某个角色 */
+#chat-role-picker {
+  margin-top: 8px;
+  padding: 8px;
+}
+    /* ===== 微信式聊天布局：只影响聊天模式 ===== */
+
+#app-page.chat-mode {
+  padding:
+    env(safe-area-inset-top, 0px)
+    0
+    env(safe-area-inset-bottom, 0px);
+
+  background: #ededed;
+}
+
+#app-page.chat-mode.keyboard-open {
+  padding-bottom: 8px;
+}
+
+/* 顶栏：返回、角色名字、头像设置、切换 */
+#app-page.chat-mode > .header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+  gap: 4px;
+
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 8px;
+  background: #f7f7f7;
+}
+
+#app-page.chat-mode .header h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 18px;
+}
+
+#app-page.chat-mode .back {
+  padding: 8px;
+  background: transparent;
+  font-size: 0;
+}
+
+#app-page.chat-mode .back::before {
+  content: "‹";
+  font-size: 28px;
+}
+
+/* 这些新按钮只在聊天里显示 */
+.chat-header-action {
+  display: none;
+}
+
+#app-page.chat-mode .chat-header-action {
+  display: block;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+}
+
+#app-page.chat-mode #chat-panel:not([hidden]) {
+  gap: 0;
+}
+
+/* 联系人选择器默认收起 */
+#app-page.chat-mode .chat-contact {
+  display: none;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+#app-page.chat-mode.show-chat-selector .chat-contact {
+  display: block;
+}
+
+#app-page.chat-mode .chat-contact > span {
+  display: none;
+}
+
+#app-page.chat-mode #chat-role-picker {
+  margin: 0;
+}
+
+#app-page.chat-mode #chat-status:not(:empty) {
+  padding: 6px 12px;
+}
+
+/* 原重试按钮由新的 ▷ 取代 */
+.legacy-retry {
+  display: none !important;
+}
+
+/* 消息区 */
+#app-page.chat-mode .chat-messages {
+  padding: 16px 12px;
+  border-radius: 0;
+  background: #ededed;
+  gap: 16px;
+}
+
+.message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 用户消息反向排列：头像在右边 */
+.message-row.is-user {
+  flex-direction: row-reverse;
+}
+
+.chat-avatar {
+  display: grid;
+  place-items: center;
+
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+
+  overflow: hidden;
+  border-radius: 6px;
+  background: #dddde4;
+  font-size: 23px;
+}
+
+.chat-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.message-row .chat-bubble {
+  align-self: auto;
+  max-width: calc(100% - 48px);
+
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: white;
+  color: #252525;
+
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.message-row.is-user .chat-bubble {
+  background: #a9ea7a;
+}
+
+/* 输入栏：文字框、发送、请求回复 */
+#app-page.chat-mode .chat-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  align-items: end;
+  gap: 8px;
+
+  padding: 10px 12px;
+  background: #f7f7f7;
+}
+
+/* 标签继续供读屏使用，视觉上不占一整行 */
+.chat-composer .chat-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#app-page.chat-mode .chat-composer textarea {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+
+  padding: 10px;
+  border: 1px solid #dedede;
+  border-radius: 8px;
+  outline: none;
+  resize: none;
+
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* 焦点效果画在框内，避免外沿被裁掉 */
+#app-page.chat-mode .chat-composer textarea:focus {
+  border-color: #7d9f9b;
+  box-shadow: inset 0 0 0 1px #7d9f9b;
+}
+
+#app-page.chat-mode .chat-composer button {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+
+  background: #07a85a;
+  color: white;
+  font-size: 14px;
+}
+
+#app-page.chat-mode #chat-reply-control {
+  padding: 0;
+  border: 1px solid #c7cdd0;
+  border-radius: 50%;
+
+  background: white;
+  color: #49766d;
+  font-size: 24px;
+}
+
+#chat-reply-control:disabled {
+  opacity: 0.4;
+}
+
+/* 头像设置弹窗 */
+.avatar-dialog {
+  width: min(90vw, 380px);
+  max-height: 80vh;
+  overflow: auto;
+
+  padding: 20px;
+  border: 0;
+  border-radius: 18px;
+  color: #41394b;
+}
+
+.avatar-dialog::backdrop {
+  background: #0006;
+}
+
+.avatar-dialog label {
+  display: block;
+  margin: 14px 0;
+}
+
+.avatar-dialog select,
+.avatar-dialog input {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+.avatar-dialog button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+}
