@@ -40,3 +40,83 @@ export function fillCharacterForm(role) {
       role?.[key] || "";
   });
 }
+// 为关系编辑区创建带标题的输入框。
+function relationInput(parent, title, value) {
+  const label = document.createElement("label");
+  label.textContent = title;
+
+  const input = document.createElement("textarea");
+  input.value = value;
+  input.maxLength = 10000;
+
+  label.append(input);
+  parent.append(label);
+
+  return input;
+}
+
+// 显示当前角色与其他角色的关系。
+// 返回输入框列表，供保存操作读取用户填写的内容。
+export function renderCharacterRelations({ state, editingId }) {
+  const relationBox = document.getElementById("role-relations");
+  const relationRows = [];
+
+  relationBox.replaceChildren();
+
+  // 新建角色尚无编号，先清空关系编辑区。
+  if (!editingId) return [];
+
+  const me = state.roles.find(r => r.id === editingId);
+
+  state.roles
+    .filter(r => r.id !== editingId)
+    .forEach(other => {
+      const link = state.links.find(l =>
+        (l.a === editingId && l.b === other.id) ||
+        (l.b === editingId && l.a === other.id)
+      );
+
+      const mineFirst = link?.a === editingId;
+
+      const box = document.createElement("div");
+      box.className = "role-link";
+
+      const title = document.createElement("strong");
+      title.textContent = me.name + " ↔ " + other.name;
+      box.append(title);
+
+      const story = relationInput(
+        box,
+        "关系与共同经历",
+        link?.story || ""
+      );
+
+      const mine = relationInput(
+        box,
+        me.name + "对对方的态度",
+        link ? (mineFirst ? link.aView : link.bView) : ""
+      );
+
+      const theirs = relationInput(
+        box,
+        other.name + "对本角色的态度",
+        link ? (mineFirst ? link.bView : link.aView) : ""
+      );
+
+      relationBox.append(box);
+
+      relationRows.push({
+        targetId: other.id,
+        story,
+        mine,
+        theirs
+      });
+    });
+
+  if (!relationRows.length) {
+    relationBox.textContent =
+      "创建第二个角色后，可在这里填写人物关系。";
+  }
+
+  return relationRows;
+}
