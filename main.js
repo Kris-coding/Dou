@@ -20,10 +20,11 @@ import {
   buildCharacterPrompt
 } from "./core/characters.js";
 
-// 引入角色 App 的表单界面方法
+// 引入角色 App 的表单和关系编辑界面
 import {
   createCharacterFields,
-  fillCharacterForm
+  fillCharacterForm,
+  renderCharacterRelations
 } from "./apps/characters/character-editor.js";
 
   // 找到需要操作的页面元素
@@ -571,7 +572,6 @@ initSettings();
   const picker = byId("role-picker");
   const form = byId("role-form");
   const status = byId("role-status");
-  const relationBox = byId("role-relations");
   const start = byId("role-start");
   const contact = document.querySelector(".chat-contact");
 
@@ -629,81 +629,14 @@ initSettings();
     start.disabled = !editingId || !editable;
   }
 
-  // 为关系编辑区创建一个带标题的输入框
-  function relationInput(parent, title, value) {
-    const label = document.createElement("label");
-    label.textContent = title;
-
-    const input = document.createElement("textarea");
-    input.value = value;
-    input.maxLength = 10000;
-
-    label.append(input);
-    parent.append(label);
-
-    return input;
-  }
-
-  // ===== 显示当前角色与其他人的关系 =====
+   // 从角色 App 获取关系输入框，保存时读取它们的内容。
   function renderRelations() {
-    relationBox.replaceChildren();
-    relationRows = [];
-
-    if (!editingId) return;
-
-    const me = state.roles.find(r => r.id === editingId);
-
-    state.roles
-      .filter(r => r.id !== editingId)
-      .forEach(other => {
-        const link = state.links.find(l =>
-          (l.a === editingId && l.b === other.id) ||
-          (l.b === editingId && l.a === other.id)
-        );
-
-        const mineFirst = link?.a === editingId;
-
-        const box = document.createElement("div");
-        box.className = "role-link";
-
-        const title = document.createElement("strong");
-        title.textContent = me.name + " ↔ " + other.name;
-        box.append(title);
-
-        const story = relationInput(
-          box,
-          "关系与共同经历",
-          link?.story || ""
-        );
-
-        const mine = relationInput(
-          box,
-          me.name + "对对方的态度",
-          link ? (mineFirst ? link.aView : link.bView) : ""
-        );
-
-        const theirs = relationInput(
-          box,
-          other.name + "对本角色的态度",
-          link ? (mineFirst ? link.bView : link.aView) : ""
-        );
-
-        relationBox.append(box);
-
-        relationRows.push({
-          targetId: other.id,
-          story,
-          mine,
-          theirs
-        });
-      });
-
-    if (!relationRows.length) {
-      relationBox.textContent =
-        "创建第二个角色后，可在这里填写人物关系。";
-    }
-  }
-
+    relationRows = renderCharacterRelations({
+      state,
+      editingId
+    });
+  } 
+ 
   // 把已有角色填入编辑表单；没有编号则新建
   function loadEditor(id) {
     const role = state.roles.find(r => r.id === id);
