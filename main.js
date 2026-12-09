@@ -599,6 +599,101 @@ initSettings();
   syncPage();
 })();
 
+// ===== 临时测量：键盘问题查完后，整段删除 =====
+(() => {
+  const page = document.getElementById("app-page");
+  const input = document.getElementById("chat-input");
+  const viewport = window.visualViewport;
+
+  const report = document.createElement("pre");
+
+  report.style.cssText = `
+    position: fixed;
+    z-index: 9999;
+    right: 8px;
+    top: calc(env(safe-area-inset-top, 0px) + 52px);
+    max-width: 270px;
+    margin: 0;
+    padding: 8px;
+    background: white;
+    color: #111;
+    border: 1px solid #888;
+    font: 11px/1.5 monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  `;
+
+  report.hidden = true;
+  document.body.append(report);
+
+  let before = null;
+  let peak = 0;
+  let timer = 0;
+
+  function measure() {
+    const rect = page.getBoundingClientRect();
+
+    return {
+      full: window.innerHeight,
+      root: document.documentElement.clientHeight,
+      visible: Math.round(
+        viewport?.height ?? window.innerHeight
+      ),
+      offset: Math.round(viewport?.offsetTop ?? 0),
+      top: Math.round(rect.top),
+      height: Math.round(rect.height)
+    };
+  }
+
+  function sample() {
+    if (!before || page.hidden) return;
+
+    const now = measure();
+
+    peak = Math.max(
+      peak,
+      Math.abs(now.top - now.offset)
+    );
+  }
+
+  input.addEventListener("pointerdown", () => {
+    if (document.activeElement === input) return;
+
+    before = measure();
+    peak = 0;
+    report.hidden = true;
+  });
+
+  input.addEventListener("focus", () => {
+    before ??= measure();
+    clearTimeout(timer);
+
+    // 等键盘展开后再显示结果，避免显示框参与弹出过程
+    timer = setTimeout(() => {
+      sample();
+
+      report.textContent =
+        "键盘测量（临时）\n" +
+        "弹出前：" + JSON.stringify(before) + "\n" +
+        "弹出后：" + JSON.stringify(measure()) + "\n" +
+        "已采样顶部最大偏移：" + peak + "px";
+
+      report.hidden = false;
+    }, 1000);
+  });
+
+  viewport?.addEventListener("resize", sample);
+  viewport?.addEventListener("scroll", sample);
+  window.addEventListener("resize", sample);
+
+  input.addEventListener("blur", () => {
+    clearTimeout(timer);
+    report.hidden = true;
+    before = null;
+  });
+})();
+
     // ===== 第一版角色管理 =====
 (() => {
   const byId = id => document.getElementById(id);
