@@ -459,111 +459,146 @@ if (button.dataset.app === "chat") {
     // 初始化设置 App：绑定按钮并读取 API 预设
 initSettings();
 
-   // ===== 聊天页面：适配手机键盘 =====
+// ===== 聊天页面：统一管理键盘与可见区域 =====
 (() => {
   const page = document.getElementById("app-page");
   const panel = document.getElementById("chat-panel");
   const input = document.getElementById("chat-input");
   const list = document.getElementById("chat-messages");
   const root = document.documentElement;
-
-  // 浏览器当前真正可见的区域
   const viewport = window.visualViewport;
 
-  let frame = 0;
+  // 这三个变量分别控制高度、顶部补偿、底部遮挡量
+  const properties = [
+    "--chat-height",
+    "--chat-top",
+    "--chat-covered-bottom"
+  ];
 
-  function updateChatLayout() {
+  let frame = 0;
+  let previous = "";
+
+  const isOpen = () => !page.hidden && !panel.hidden;
+
+  function updateLayout() {
     frame = 0;
 
-    // 只有聊天页面打开时，才启用这套布局
-    const isChatOpen = !page.hidden && !panel.hidden;
+    if (!isOpen()) return;
 
-    page.classList.toggle("chat-mode", isChatOpen);
-    root.classList.toggle("chat-open", isChatOpen);
-
-    if (!isChatOpen) {
-      page.classList.remove("keyboard-open");
-      page.style.removeProperty("--chat-height");
-      page.style.removeProperty("--chat-top");
+    // 双指缩放交给浏览器处理，避免误判成键盘弹出
+    if (
+      viewport &&
+      Math.abs(viewport.scale - 1) > 0.01
+    ) {
       return;
     }
 
-    // 记录调整前是否接近最新消息
-    const nearBottom =
-      list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+    const fullHeight =
+      root.clientHeight || window.innerHeight;
 
-    const visibleHeight = viewport
-      ? viewport.height
-      : window.innerHeight;
+    const height = Math.max(1, Math.round(
+      viewport ? viewport.height : window.innerHeight
+    ));
 
-    const visibleTop = viewport
-      ? viewport.offsetTop
-      : 0;
+    // 限制补偿范围，避免键盘收起后残留偏移
+    const top = Math.round(Math.min(
+      Math.max(0, viewport ? viewport.offsetTop : 0),
+      Math.max(0, fullHeight - height)
+    ));
 
-    // 用可见高度调整聊天页面，用偏移量补偿 Safari 的自动上移
-    page.style.setProperty(
-      "--chat-height",
-      visibleHeight + "px"
+    const covered = Math.max(
+      0,
+      fullHeight - height - top
     );
 
-    page.style.setProperty(
-      "--chat-top",
-      visibleTop + "px"
-    );
+    // 尺寸没变时，不重复修改样式或滚动位置
+    const next = `${height}/${top}/${covered}`;
 
-    // 根据输入焦点和高度差，估计键盘是否展开
-    const fullHeight = Math.max(
-      root.clientHeight,
-      window.innerHeight
-    );
+    if (next === previous) return;
 
-    const keyboardOpen =
-      document.activeElement === input &&
-      fullHeight - visibleHeight > 120;
+    // 正在查看历史消息时，不强行拉回最新消息
+    const atBottom =
+      list.scrollHeight -
+      list.scrollTop -
+      list.clientHeight < 60;
 
-    page.classList.toggle("keyboard-open", keyboardOpen);
+    previous = next;
+
+    page.style.setProperty(properties[0], `${height}px`);
+    page.style.setProperty(properties[1], `${top}px`);
+    page.style.setProperty(properties[2], `${covered}px`);
 
     // 原本就在底部时，调整后继续显示最新消息
-    if (nearBottom) {
+    if (atBottom) {
       list.scrollTop = list.scrollHeight;
     }
   }
 
-  // 把连续触发的事件合并到下一次画面更新
+  // 连续发生的尺寸变化，合并到下一帧处理
   function scheduleLayout() {
     if (!frame) {
-      frame = requestAnimationFrame(updateChatLayout);
+      frame = requestAnimationFrame(updateLayout);
     }
   }
 
-  // 键盘弹出、收起或 Safari 移动可见区域时重新计算
-  if (viewport) {
-    viewport.addEventListener("resize", scheduleLayout);
-    viewport.addEventListener("scroll", scheduleLayout);
+  function syncPage() {
+    const open = isOpen();
+
+    // 进入聊天时立即锁定外层
+    root.classList.toggle("chat-open", open);
+    page.classList.toggle("chat-mode", open);
+
+    if (open) {
+      scheduleLayout();
+    } else {
+      // 离开聊天时，恢复其他页面原有布局
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previous = "";
+
+      properties.forEach(name => {
+        page.style.removeProperty(name);
+      });
+    }
   }
 
-  window.addEventListener("resize", scheduleLayout);
-  window.addEventListener("pageshow", scheduleLayout);
+  input.addEventListener("focus", () => {
+    if (!isOpen()) return;
 
-  input.addEventListener("focus", scheduleLayout);
+    // 只纠正网页外层意外产生的滚动
+    // 不改变聊天记录容器的滚动位置
+    if (window.scrollX || window.scrollY) {
+      window.scrollTo({
+        left: 0,
+        top: 0,
+        behavior: "instant"
+      });
+    }
+
+    scheduleLayout();
+  });
+
   input.addEventListener("blur", scheduleLayout);
 
-  // 原有代码通过 hidden 切换页面；
-  // 这里监听它，自动判断是否进入或离开聊天
-  const observer = new MutationObserver(scheduleLayout);
+  viewport?.addEventListener("resize", scheduleLayout);
+  viewport?.addEventListener("scroll", scheduleLayout);
 
-  observer.observe(page, {
-    attributes: true,
-    attributeFilter: ["hidden"]
+  window.addEventListener("resize", scheduleLayout);
+  window.addEventListener("pageshow", syncPage);
+
+  // 监听原有的页面显示与隐藏方式
+  const observer = new MutationObserver(syncPage);
+
+  [page, panel].forEach(element => {
+    observer.observe(element, {
+      attributes: true,
+      attributeFilter: ["hidden"]
+    });
   });
 
-  observer.observe(panel, {
-    attributes: true,
-    attributeFilter: ["hidden"]
-  });
+  syncPage();
+})();
 
-  scheduleLayout();
-})(); 
     // ===== 第一版角色管理 =====
 (() => {
   const byId = id => document.getElementById(id);
