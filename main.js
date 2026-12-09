@@ -2,6 +2,12 @@
 // 引入公共存储模块，供聊天、角色、API 预设和头像共同使用
 import { readText, writeText } from "./core/storage.js";
 
+// 引入公共 API 请求模块
+import {
+  fetchModels,
+  fetchChatCompletion
+} from "./core/api.js";
+
   // 找到需要操作的页面元素
     const home = document.getElementById("home");
     const appPage = document.getElementById("app-page");
@@ -301,28 +307,12 @@ if (rolePrompt) {
     content: rolePrompt
   });
 }
-    const response = await fetch(
-      config.baseURL + "/chat/completions",
-      {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + config.apiKey
-        },
-
-        body: JSON.stringify({
-          model: config.model,
-          messages: context,
-          stream: false
-        }),
-
-        credentials: "omit",
-        cache: "no-store",
-        redirect: "error",
-        signal: controller.signal
-      }
-    );
+       // 通过公共 API 模块请求回复
+    const response = await fetchChatCompletion({
+      ...config,
+      messages: context,
+      signal: controller.signal
+    });
 
     if (!response.ok) {
       const explanations = {
@@ -771,23 +761,13 @@ if (button.dataset.app === "chat") {
     );
 
     try {
-      const response = await fetch(baseURL + "/models", {
-        method: "GET",
-
-        headers: {
-          "Authorization": "Bearer " + apiKey,
-          "Accept": "application/json"
-        },
-
-        // 不携带网站 Cookie，不缓存返回的列表
-        credentials: "omit",
-        cache: "no-store",
-
-        // 不跟随重定向，避免把凭证交给意外地址
-        redirect: "error",
+           // 通过公共 API 模块拉取模型
+      const response = await fetchModels({
+        baseURL,
+        apiKey,
         signal: currentController.signal
       });
-
+      
       if (!response.ok) {
         const explanations = {
           401: "Key 无效或验证失败。",
